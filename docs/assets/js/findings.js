@@ -412,7 +412,7 @@ async function main() {
         chart: { type: "heatmap", marginTop: 110, plotBorderWidth: 0 },
         xAxis: { categories: cb.user_agents, opposite: true, labels: { ...monoLabels(), rotation: -50 }, lineWidth: 0, tickLength: 0 },
         yAxis: { categories: cb.user_agents, reversed: true, title: { text: null }, labels: monoLabels(), gridLineWidth: 0 },
-        colorAxis: { min: 0, max: 100, minColor: css("--surface-2"), maxColor: css("--blocked-ink"), labels: { format: "{value}%" } },
+        colorAxis: { min: 0, max: 100, stops: [[0, css("--blocked-wash")], [0.6, css("--blocked")], [1, css("--blocked-ink")]], labels: { format: "{value}%", style: { color: css("--ink-2"), fontSize: "11.5px" } } },
         legend: { enabled: true, align: "right", layout: "vertical", verticalAlign: "middle", symbolHeight: 280, title: { text: null } },
         tooltip: {
           formatter() {
@@ -422,7 +422,7 @@ async function main() {
             return ttHead(`${row} → ${col}`) + `<div class="tt-sub">${fmtPct(p.value / 100, 0)} of the ${fmtInt(cb.counts[p.y][p.y])} sites that block ${esc(row)} also block ${esc(col)} (${fmtInt(cb.counts[p.y][p.x])} sites).</div>`;
           },
         },
-        plotOptions: { heatmap: { borderWidth: 2, borderColor: css("--surface"), nullColor: css("--surface") } },
+        plotOptions: { heatmap: { borderWidth: 0, pointPadding: 1, nullColor: "transparent" } },
         series: [{ name: "Share also blocking", data, colsize: 1, rowsize: 1 }],
       });
     });

@@ -11,6 +11,16 @@ const NAV = [
 ];
 
 /* ------------------------------------------------------------------ DOM */
+// The one dataset on this site: the article's scan. Its dates are shown in the
+// header, under every page heading, on every chart, in every exported image and
+// in the footer, so nobody mistakes these numbers for current ones.
+export const SCAN = {
+  year: "2024",
+  short: "Nov–Dec 2024",
+  window: "November–December 2024",
+  list: "Tranco top-million list 93JZ2 (22 Oct 2024)",
+};
+
 export function el(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs || {})) {
@@ -123,6 +133,18 @@ applyStoredTheme();
 export function css(name) {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 }
+// "#rrggbb" or "rgb(a)(…)" -> [r, g, b]; null for anything else
+export function rgbOf(c) {
+  const s = String(c || "").trim();
+  let m = /^#([0-9a-f]{6})$/i.exec(s);
+  if (m) { const n = parseInt(m[1], 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+  m = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/i.exec(s);
+  return m ? [+m[1], +m[2], +m[3]] : null;
+}
+export function alpha(c, a) {
+  const rgb = rgbOf(c);
+  return rgb ? `rgba(${rgb.join(", ")}, ${a})` : c;
+}
 // Register a render function under a key (replacing any earlier one for that key)
 // and run it; every registered function is re-run when the theme changes, so
 // charts pick up the new CSS colors.
@@ -140,7 +162,7 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
   if (!localStorage.getItem("theme")) rerenderAll();
 });
 
-export const idColors = () => [1, 2, 3, 4, 5, 6].map((i) => css(`--id-${i}`));
+export const idColors = () => [1, 2, 3, 4, 5].map((i) => css(`--id-${i}`));
 
 /* ---------------------------------------------------- Highcharts base */
 export function hcBase(extra = {}) {
@@ -190,11 +212,34 @@ export function hcBase(extra = {}) {
   return Highcharts.merge(base, extra);
 }
 
+// The glass look, applied to every chart. A series given a solid color is drawn
+// as a translucent fill with a crisp edge in the same hue (bars, columns,
+// markers), or as a crisp line over a soft glow (lines 2px or wider).
+function glass(options) {
+  const dark = currentTheme() === "dark";
+  const type0 = (options.chart && options.chart.type) || "line";
+  const po = options.plotOptions || {};
+  const series = (options.series || []).map((s) => {
+    const c = s.color;
+    if (typeof c !== "string" || !c.startsWith("#") || s.glass === false) return s;
+    const t = s.type || type0;
+    if (t === "column" || t === "bar") return { ...s, color: alpha(c, dark ? 0.46 : 0.5), borderColor: c, borderWidth: 1 };
+    if (t === "area" || t === "areaspline") return { fillColor: alpha(c, 0.16), lineColor: c, ...s };
+    if (t === "scatter") return { ...s, marker: { ...(s.marker || {}), fillColor: alpha(c, 0.62), lineColor: c, lineWidth: 1.5 } };
+    const lw = s.lineWidth ?? po.series?.lineWidth ?? po.line?.lineWidth ?? 2;
+    if ((t === "line" || t === "spline") && lw >= 2 && s.enableMouseTracking !== false) {
+      return { shadow: { color: c, offsetX: 0, offsetY: 0, opacity: dark ? 0.55 : 0.3, width: 5 }, ...s };
+    }
+    return s;
+  });
+  return { ...options, series };
+}
+
 export function renderChart(container, options) {
   if (container._hc) {
     try { container._hc.destroy(); } catch (e) { /* ignore */ }
   }
-  container._hc = Highcharts.chart(container, hcBase(options));
+  container._hc = Highcharts.chart(container, hcBase(glass(options)));
   return container._hc;
 }
 
@@ -236,18 +281,31 @@ export function downloadText(filename, text, type = "text/csv") {
   a.click();
   setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1000);
 }
-export function downloadPNG(container, filename) {
+// The image carries the chart's title and the scan dates, so it still says
+// when the data are from once it is pasted somewhere else.
+export function downloadPNG(container, filename, { title = null } = {}) {
   const chart = container._hc;
   if (!chart) return;
   chart.exportChartLocal({ type: "image/png", filename, scale: 2,
-    chartOptions: { chart: { backgroundColor: css("--surface") } } });
+    chartOptions: {
+      chart: { backgroundColor: css("--surface"), spacingTop: 14, spacingBottom: 30 },
+      title: title ? { text: title, align: "left", margin: 18, style: { color: css("--ink"), fontSize: "15px", fontWeight: "600" } } : { text: null },
+      credits: { enabled: true, href: "", text: `robots.txt · data collected ${SCAN.short} · ${SCAN.list}`,
+        position: { align: "left", x: 10, y: -9 }, style: { color: css("--ink-2"), fontSize: "11px", cursor: "default" } },
+    } });
 }
 
 export function esc(s) {
   return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
+// Tooltip key: a line swatch in the solid hue; any other mark as the glass fill
+// with its edge, matching the chart.
 export function swatch(color, kind = "") {
-  return `<span class="key ${kind}" style="background:${color}"></span>`;
+  const rgb = rgbOf(color);
+  if (!rgb) return `<span class="key ${kind}" style="background:${color}"></span>`;
+  const solid = `rgb(${rgb.join(",")})`;
+  if (kind === "line") return `<span class="key ${kind}" style="background:${solid}"></span>`;
+  return `<span class="key ${kind}" style="background:rgba(${rgb.join(",")},0.45);box-shadow:inset 0 0 0 1.5px ${solid}"></span>`;
 }
 
 /* --------------------------------------------------- sortable table */
@@ -321,7 +379,12 @@ export function chartCard({ id, title, subtitle, caption, height = 380, controls
   if (caption instanceof Node) capEl.append(caption); else if (caption) capEl.textContent = caption;
   const subEl = el("p", { class: "subtitle" });
   if (subtitle instanceof Node) subEl.append(subtitle); else if (subtitle) subEl.textContent = subtitle;
-  const head = el("header", {}, el("div", {}, el("h3", { text: title }), subEl), tools);
+  const head = el("header", {},
+    el("div", {},
+      el("div", { class: "card-title" }, el("h3", { text: title }),
+        el("span", { class: "year-tag", title: `Data collected ${SCAN.window}`, text: `${SCAN.year} scan` })),
+      subEl),
+    tools);
   const card = el("section", { class: "chart-card", id: id || null }, head, controls, body, tableView, capEl);
   let data = null, panes = [];
   const bTable = el("button", { class: "btn small", type: "button", text: "Table", "aria-expanded": "false" });
@@ -348,7 +411,9 @@ export function chartCard({ id, title, subtitle, caption, height = 380, controls
     downloadText(data.filename || `${id || "chart"}.csv`, toCSV(src.columns, src.rows));
   });
   bPNG.addEventListener("click", () => {
-    panes.forEach((p, i) => downloadPNG(p.chart, `${id || "chart"}${panes.length > 1 ? "-" + (p.key || i + 1) : ""}`));
+    const t = card.querySelector("h3").textContent;
+    panes.forEach((p, i) => downloadPNG(p.chart, `${id || "chart"}${panes.length > 1 ? "-" + (p.key || i + 1) : ""}`,
+      { title: p.label ? `${t} (${p.label})` : t }));
   });
   return {
     card, body, tools, capEl, subEl,
@@ -418,6 +483,9 @@ export function chip(name, status) {
 const SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
 const MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
 
+// The site mark: a text file with a robot's eyes (one teal, one violet).
+const BRAND_ICON = '<svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="rt-g" x1="4" y1="3" x2="28" y2="29" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#2dd4bf"/><stop offset="1" stop-color="#a78bfa"/></linearGradient></defs><rect x="0.5" y="0.5" width="31" height="31" rx="8.5" fill="#0a1120"/><rect x="0.5" y="0.5" width="31" height="31" rx="8.5" fill="none" stroke="url(#rt-g)" stroke-opacity="0.55"/><path d="M10.75 6.25H18.25L22.75 10.75V24.25A1.5 1.5 0 0 1 21.25 25.75H10.75A1.5 1.5 0 0 1 9.25 24.25V7.75A1.5 1.5 0 0 1 10.75 6.25Z" fill="#ffffff" fill-opacity="0.05" stroke="url(#rt-g)" stroke-width="1.6" stroke-linejoin="round"/><path d="M18.25 6.5V9.75A1 1 0 0 0 19.25 10.75H22.5" fill="none" stroke="url(#rt-g)" stroke-width="1.6" stroke-linejoin="round"/><rect x="12.1" y="13.2" width="2.6" height="3.4" rx="1.1" fill="#5eead4"/><rect x="17.3" y="13.2" width="2.6" height="3.4" rx="1.1" fill="#c4b5fd"/><path d="M12 20.25H20M12 22.9H17" stroke="#cbd5e1" stroke-opacity="0.8" stroke-width="1.5" stroke-linecap="round"/></svg>';
+
 function buildHeader() {
   const here = location.pathname.split("/").pop() || "index.html";
   const nav = el("nav", { class: "nav", "aria-label": "Main" },
@@ -434,9 +502,14 @@ function buildHeader() {
   });
   const header = el("header", { class: "site-header" },
     el("div", { class: "header-inner" },
-      el("a", { class: "brand", href: "index.html" },
-        el("span", { class: "brand-mark", text: "robots.txt" }),
-        el("span", { class: "brand-text", text: "× AI bots" })),
+      el("a", { class: "brand", href: "index.html", "aria-label": "robots.txt, home" },
+        el("span", { class: "brand-icon", html: BRAND_ICON }),
+        el("span", { class: "brand-text", text: "robots.txt" })),
+      el("a", { class: "scan-pill", href: "methods.html#collection",
+        title: `Every number on this site comes from robots.txt files collected ${SCAN.window}, for the sites on the ${SCAN.list}.` },
+        el("span", { class: "scan-pill-dot", "aria-hidden": "true" }),
+        el("span", { class: "scan-pill-label", text: "Data" }),
+        el("span", { class: "scan-pill-date", text: SCAN.short })),
       nav, themeBtn));
   document.body.prepend(el("a", { class: "skip-link", href: "#main", text: "Skip to content" }), header);
   // On narrow screens the nav scrolls sideways: bring the current page's link into view.
@@ -446,17 +519,83 @@ function buildHeader() {
   });
 }
 
+/* --------------------------------------------------- citations */
+// Bluebook, in the law-review typeface: author in roman, title in italics,
+// journal in large and small caps (.sc). The article's volume, first page and
+// year are not known yet; add them to citeArticle and bibtex once it is out.
+const ZENODO_PUBLISHED = { bluebook: "Dec. 4, 2026", year: "2026", month: "dec" };
+const ZENODO_FALLBACK = { record: "https://zenodo.org/records/24838189", doi: "10.5281/zenodo.24838189" };
+export function citeArticle() {
+  return ["Nathan Reitinger, ", el("i", { text: "robots.txt" }), ", ",
+    el("span", { class: "sc", text: "Nw. J. Tech. & Intell. Prop." }), " (forthcoming)."];
+}
+export function citeData(site) {
+  const z = site ? site.zenodo : ZENODO_FALLBACK;
+  return ["Nathan Reitinger, ", el("i", { text: "robots.txt" }), `, Zenodo (${ZENODO_PUBLISHED.bluebook}), `,
+    el("a", { href: z.record, text: z.record }),
+    " (robots.txt files of the Tranco top one million websites, collected Nov.–Dec. 2024)."];
+}
+export function bibtex(site) {
+  const z = site ? site.zenodo : ZENODO_FALLBACK;
+  return `@article{reitinger_robotstxt,
+  author  = {Reitinger, Nathan},
+  title   = {{robots.txt}},
+  journal = {Northwestern Journal of Technology and Intellectual Property},
+  note    = {Forthcoming}
+}
+
+@misc{reitinger_robotstxt_data,
+  author       = {Reitinger, Nathan},
+  title        = {{robots.txt}},
+  howpublished = {Zenodo},
+  year         = {${ZENODO_PUBLISHED.year}},
+  month        = ${ZENODO_PUBLISHED.month},
+  doi          = {${z.doi}},
+  url          = {${z.record}},
+  note         = {robots.txt files of the Tranco top one million websites, collected November--December 2024}
+}`;
+}
+export function copyButton(getText, label = "Copy") {
+  const b = el("button", { class: "btn small copy-btn", type: "button", text: label });
+  b.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(getText());
+      b.textContent = "Copied";
+    } catch (e) {
+      b.textContent = "Copy failed";
+    }
+    setTimeout(() => { b.textContent = label; }, 1400);
+  });
+  return b;
+}
+
+// A dateline under each page's heading (after its lede, if it has one).
+function stampPage() {
+  const h1 = document.querySelector("main h1");
+  if (!h1) return;
+  const after = h1.parentElement.querySelector(":scope > .lede") || h1;
+  after.after(el("p", { class: "scan-stamp" },
+    el("span", { class: "scan-year", text: SCAN.year }),
+    el("span", {}, el("strong", { text: `Data collected ${SCAN.window}` }), ` · ${SCAN.list}`)));
+}
+
 async function buildFooter() {
   const site = await loadSite().catch(() => null);
   const repo = site && site.github_repo ? `https://github.com/${site.github_repo}` : null;
-  const record = site ? site.zenodo.record : "https://zenodo.org/records/24838189";
+  const record = site ? site.zenodo.record : ZENODO_FALLBACK.record;
+  const bib = bibtex(site);
   const footer = el("footer", { class: "site-footer" },
+    el("div", { class: "footer-scan" },
+      el("span", { class: "scan-year", text: SCAN.year }),
+      el("span", {}, `Every number on this site comes from robots.txt files collected ${SCAN.window}, for the sites on the ${SCAN.list}.`)),
     el("div", { class: "footer-inner" },
-      el("div", {},
+      el("div", { class: "footer-cite" },
         el("h4", { text: "Cite" }),
-        el("p", {}, "Reitinger, N. ", el("em", { text: "robots.txt" }),
-          ". Northwestern Journal of Technology and Intellectual Property. Data: ",
-          el("a", { href: record, text: record.replace("https://", "") }), "."),
+        el("div", { class: "cite-list" },
+          el("p", {}, el("span", { class: "cite-label", text: "Article · Bluebook" }), ...citeArticle()),
+          el("p", {}, el("span", { class: "cite-label", text: "Data · Bluebook" }), ...citeData(site))),
+        el("div", { class: "bib-head" }, el("span", { class: "cite-label", text: "BibTeX" }), copyButton(() => bib, "Copy BibTeX")),
+        el("pre", { class: "bibtex" }, el("code", { text: bib })),
         el("p", { class: "small" }, "Data © the author, released under ",
           el("a", { href: "https://creativecommons.org/licenses/by/4.0/", text: "CC BY 4.0" }),
           ". Code under the MIT license. Charts drawn with ",
@@ -472,12 +611,13 @@ async function buildFooter() {
           el("li", {}, el("a", { href: record, text: "Zenodo record" })),
           repo ? el("li", {}, el("a", { href: repo, text: "GitHub repository" })) : null,
           el("li", {}, el("a", { href: "methods.html#validation", text: "Reproduction check" })),
-          site ? el("li", { class: "small muted", text: `Built ${site.built_utc.slice(0, 10)}` }) : null))));
+          site ? el("li", { class: "small muted", text: `Site built ${site.built_utc.slice(0, 10)}` }) : null))));
   document.body.append(footer);
 }
 
 export function initPage() {
   buildHeader();
+  stampPage();
   buildFooter();
 }
 

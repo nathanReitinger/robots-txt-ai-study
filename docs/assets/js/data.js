@@ -1,42 +1,16 @@
-import { initPage, loadSite, fetchJSON, el, $, fmtInt, showError } from "./core.js";
+import { initPage, loadSite, fetchJSON, el, $, fmtInt, showError, copyButton, citeArticle, citeData, bibtex } from "./core.js";
 
 initPage();
-
-function copyButton(getText, label = "Copy") {
-  const b = el("button", { class: "btn small copy-btn", type: "button", text: label });
-  b.addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(getText());
-      b.textContent = "Copied";
-    } catch (e) {
-      b.textContent = "Copy failed";
-    }
-    setTimeout(() => { b.textContent = label; }, 1400);
-  });
-  return b;
-}
 
 async function main() {
   const [site, files] = await Promise.all([loadSite(), fetchJSON("data/downloads.json")]);
   const z = site.zenodo;
-  const year = (site.built_utc || "").slice(0, 4) || "2026";
 
-  /* cite */
-  const parts = site.article.author.split(" ");
-  const apa = `${parts.at(-1)}, ${parts.slice(0, -1).map((x) => `${x[0]}.`).join(" ")}`;
+  /* cite: Bluebook (law-review typeface) and BibTeX, shared with the footer */
   $("#cite-text").append(
-    `${apa} (${year}). `,
-    el("em", { text: site.article.title }), " [Data set]. Zenodo. ",
-    el("a", { href: `https://doi.org/${z.doi}`, text: `https://doi.org/${z.doi}` }),
-    el("br"), el("span", { class: "muted" }, "Article: ", `${site.article.author}, `, el("cite", { text: site.article.title }), `, ${site.article.venue}.`));
-  const bib = `@dataset{reitinger_robotstxt_data,
-  author    = {Reitinger, Nathan},
-  title     = {${site.article.title}},
-  publisher = {Zenodo},
-  year      = {${year}},
-  doi       = {${z.doi}},
-  url       = {${z.record}}
-}`;
+    el("span", { class: "cite-label", text: "Data · Bluebook" }), ...citeData(site), el("br"),
+    el("span", { class: "cite-label", style: { marginTop: "8px" }, text: "Article · Bluebook" }), ...citeArticle());
+  const bib = bibtex(site);
   $("#bibtex").textContent = bib;
   $("#copy-bib").replaceWith(copyButton(() => bib, "Copy BibTeX"));
   $("#zenodo-meta").append(...[

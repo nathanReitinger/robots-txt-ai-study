@@ -11,10 +11,9 @@ initPage();
 
 async function main() {
   const [site, ua] = await Promise.all([loadSite(), loadUA()]);
-  const params = new URLSearchParams(location.search);
   const state = {
     wave: getWave(site, { allowBoth: true }),
-    range: params.get("range") === "full" ? "full" : "paper",
+    range: "full",
     smooth: 1,
     status: "b",
     leastAll: false,
@@ -32,11 +31,10 @@ async function main() {
   }
 
   /* ---------------------------------------------------------- controls */
-  const segWave = el("div"), segRange = el("div");
+  const segWave = el("div");
   const note = el("span", { class: "wave-note" });
   $("#controls").append(...[
     site.waves.length > 1 ? el("div", { class: "control" }, el("span", { text: "Wave" }), segWave) : null,
-    el("div", { class: "control" }, el("span", { text: "Figure range" }), segRange),
     note].filter(Boolean));
   const describe = () => {
     note.textContent = shown().map((w) => {
@@ -45,56 +43,38 @@ async function main() {
     }).join(" · ");
   };
   segmented(segWave, waveOptions(site, { allowBoth: true }), state.wave, (w) => { state.wave = w; setWave(w); drawAll(); }, { label: "Wave" });
-  segmented(segRange, [
-    { value: "paper", label: "As in the paper", title: "Bins stop at the number of retrieved files, as in the original code" },
-    { value: "full", label: "All 1M ranks", title: "Extend the bins to rank 1,000,000" },
-  ], state.range, (r) => {
-    state.range = r;
-    const p = new URLSearchParams(location.search); p.set("range", r);
-    history.replaceState(null, "", `${location.pathname}?${p}${location.hash}`);
-    drawFig1(); drawFig2();
-  }, { label: "Figure range" });
 
   /* ---------------------------------------------------------- Figure 1 */
   const segSmooth = el("div");
   const f1 = chartCard({
     id: "figure-1",
     title: "Figure 1. Share of sites that block or permit AI bots, by popularity",
-    subtitle: "Percent of retrieved robots.txt files in each bin of 1,000 Tranco ranks that block (red) or permit (blue) at least one of the 56 AI user-agent strings.",
+    subtitle: "Percent of retrieved robots.txt files in each bin of 1,000 Tranco ranks that block or permit at least one of the 56 AI user-agent strings, across all one million ranks.",
     height: 400,
     controls: el("div", { class: "chart-controls" }, el("div", { class: "control" }, el("span", { text: "Bins" }), segSmooth)),
   });
-  $("#fig1").append(f1.card, el("details", { class: "more", style: { margin: "-8px 0 22px" } },
-    el("summary", { text: "Show Figure 1 as printed in the paper" }),
-    el("img", { class: "published-img", src: "assets/img/paper-figure-1.png", alt: "Figure 1 as printed in the paper: percent of websites regulating bots, 1,000 websites per bin", loading: "lazy", width: "1574", height: "650" })));
+  $("#fig1").append(f1.card);
   segmented(segSmooth, [
-    { value: 1, label: "Raw bins (as published)" },
+    { value: 1, label: "Raw bins" },
     { value: 11, label: "Rolling, 11 bins" },
   ], state.smooth, (s) => { state.smooth = s; drawFig1(); }, { label: "Bins" });
 
   async function drawFig1() {
     const ws = shown();
-    const [figs, overviews] = await Promise.all([
-      Promise.all(ws.map((w) => fetchJSON(`data/${w}/figure1.json`))),
-      Promise.all(ws.map((w) => fetchJSON(`data/${w}/overview.json`))),
-    ]);
+    const figs = await Promise.all(ws.map((w) => fetchJSON(`data/${w}/figure1.json`)));
     const vals = figs.map((f) => fig1Values(f, { range: state.range, smooth: state.smooth }));
     const yMax = ws.length > 1 ? fig1YMax(vals) : null;
     const panes = f1.setPanes(ws.map(pane));
-    registerRender("fig1", () => panes.forEach((p, i) => renderChart(p, fig1Options(vals[i], { yMax, showEdge: state.range === "full" }))));
-    f1.setData({ ...fig1Table(ws.map((w, i) => [w, vals[i]])), filename: `figure1_${fileTag()}_${state.range}_range.csv` });
-    const edges = overviews.map((o, i) => `${ws.length > 1 ? o.wave + ": " : ""}${fmtInt(o.summary.robots_retrieved)} → ${fmtInt(figs[i].published_last_edge)}`).join("; ");
+    registerRender("fig1", () => panes.forEach((p, i) => renderChart(p, fig1Options(vals[i], { yMax }))));
+    f1.setData({ ...fig1Table(ws.map((w, i) => [w, vals[i]])), filename: `figure1_${fileTag()}.csv` });
     const peakIdx = figs.findIndex((f) => f.spike_peak != null);
-    const ex = overviews.map((o, i) => `${ws.length > 1 ? o.wave + ": " : ""}${fmtInt(o.figure_meta.excluded_from_published_figure1)} retrieved files ranked above ${fmtInt(figs[i].published_last_edge)}`).join("; ");
     f1.capEl.replaceChildren(
-      "Bins are right-closed, (0, 1000], (1000, 2000], …, as in the original pandas code. ",
-      el("strong", { text: "The paper's range: " }),
-      `the original code set the last bin edge at the number of retrieved files, rounded down to a whole bin (${edges}), so the figure leaves out ${ex}. Choose “All 1M ranks” to include them. Drag across the chart to zoom. `,
+      "Bins are right-closed, (0, 1000], (1000, 2000], …, as in the original pandas code. Drag across the chart to zoom. ",
       ...(peakIdx >= 0 ? [el("a", { href: `findings.html?wave=${ws[peakIdx]}#spike`, text: `What causes the spike near rank ${Math.round(figs[peakIdx].spike_peak / 10000) * 10}K${ws.length > 1 ? ` in ${ws[peakIdx]}` : ""}?` })] : []));
   }
 
   /* ---------------------------------------------------------- Figure 2 */
-  const slots = new Slots(6);
+  const slots = new Slots(5);
   slots.set(PAPER_HIGHLIGHT);
   const segStatus = el("div");
   const picker = el("div", { class: "picker", "aria-label": "Highlighted bots" });
@@ -107,11 +87,9 @@ async function main() {
       el("div", { class: "chart-controls" }, el("div", { class: "control" }, el("span", { text: "Show sites that" }), segStatus)),
       picker),
   });
-  $("#fig2").append(f2.card, el("details", { class: "more", style: { margin: "-8px 0 22px" } },
-    el("summary", { text: "Show Figure 2 as printed in the paper" }),
-    el("img", { class: "published-img", src: "assets/img/paper-figure-2.png", alt: "Figure 2 as printed in the paper: count of websites blocking bots, 10,000 websites per bin, with GPTBot, CCBot, Google-Extended, ChatGPT-User and PetalBot labelled", loading: "lazy", width: "1536", height: "633" })));
+  $("#fig2").append(f2.card);
   segmented(segStatus, [
-    { value: "b", label: "Block the bot (as published)" },
+    { value: "b", label: "Block the bot" },
     { value: "p", label: "Permit the bot" },
   ], state.status, (s) => {
     state.status = s;
@@ -128,7 +106,7 @@ async function main() {
     const totals = await totalsFor(shown()[0]);
     const key = state.status === "b" ? "blocked" : "permitted";
     const sel = el("select", { "aria-label": "Add a bot to highlight" });
-    sel.append(el("option", { value: "", text: slots.full() ? "Six highlighted: remove one to add another" : "Highlight another bot…" }));
+    sel.append(el("option", { value: "", text: slots.full() ? "Five highlighted: remove one to add another" : "Highlight another bot…" }));
     const rest = ua.order.filter((u) => !slots.has(u)).sort((a, b) => (totals.get(b)?.[key] || 0) - (totals.get(a)?.[key] || 0));
     for (const u of rest) sel.append(el("option", { value: u, text: `${u} (${fmtInt(totals.get(u)?.[key] || 0)})` }));
     sel.disabled = slots.full();
@@ -152,15 +130,12 @@ async function main() {
     registerRender("fig2", () => {
       renderPicker();
       const hl = slots.colorMap();
-      panes.forEach((p, i) => renderChart(p, fig2Options(vals[i], { highlight: hl, yMax, showEdge: state.range === "full", onPick })));
+      panes.forEach((p, i) => renderChart(p, fig2Options(vals[i], { highlight: hl, yMax, onPick })));
     });
     f2.setData({ ...fig2Table(ws.map((w, i) => [w, vals[i]]), slots.entries().map(([u]) => u)),
-      filename: `figure2_${state.status === "b" ? "blocked" : "permitted"}_${fileTag()}_${state.range}_range.csv` });
-    const o = await fetchJSON(`data/${ws[0]}/overview.json`);
+      filename: `figure2_${state.status === "b" ? "blocked" : "permitted"}_${fileTag()}.csv` });
     f2.capEl.replaceChildren(
-      "The on-screen table lists the highlighted bots; the CSV has all 56 strings. ",
-      `As in Figure 1, the paper's bins stop at rank ${fmtInt(figs[0].published_last_edge)} (here ${fmtInt(o.figure_meta.excluded_from_published_figure2)} retrieved files sit above it). `,
-      "The published chart smoothed the lines (monotone interpolation); here they are straight segments between bins. Drag to zoom.");
+      "The on-screen table lists the highlighted bots; the CSV has all 56 strings. Drag to zoom.");
   }
 
   /* ---------------------------------------------------------- Table 1 */

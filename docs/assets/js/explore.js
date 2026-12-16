@@ -257,8 +257,8 @@ async function main() {
         const share = n / blockers.length;
         return el("div", { style: { display: "grid", gridTemplateColumns: "minmax(120px, 34%) 1fr 52px", gap: "8px", alignItems: "center", fontSize: "0.88rem" } },
           el("span", { class: "ua", text: ua.order[j] }),
-          el("span", { style: { background: css("--grid"), borderRadius: "999px", height: "8px", overflow: "hidden" } },
-            el("span", { style: { display: "block", height: "100%", width: `${(100 * share).toFixed(1)}%`, background: css("--blocked"), borderRadius: "0 4px 4px 0" } })),
+          el("span", { style: { background: "var(--grid)", borderRadius: "999px", height: "8px", overflow: "hidden" } },
+            el("span", { style: { display: "block", height: "100%", width: `${(100 * share).toFixed(1)}%`, background: "var(--blocked-fill)", boxShadow: "inset 0 0 0 1px var(--blocked)", borderRadius: "0 4px 4px 0" } })),
           el("span", { class: "num", style: { textAlign: "right" }, text: fmtPct(share, 0) }));
       })) : el("p", { class: "muted", text: "No site blocks this bot." }));
 

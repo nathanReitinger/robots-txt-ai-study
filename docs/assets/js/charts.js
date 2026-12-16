@@ -6,15 +6,11 @@ export const PAPER_HIGHLIGHT = ["GPTBot", "CCBot", "Google-Extended", "ChatGPT-U
 const rankLabel = function () { return this.value === 0 ? "1" : fmtCompact(this.value); };
 const niceCeil = (x, step) => Math.max(step, Math.ceil(x / step) * step);
 
-function rankAxis(W, lastX, edge) {
+function rankAxis(W, lastX) {
   return {
     min: 0, max: lastX, tickInterval: lastX > 400000 ? 100000 : 50000,
     labels: { formatter: rankLabel },
     title: { text: `Tranco rank (bins of ${fmtInt(W)} sites)` },
-    plotLines: edge ? [{
-      value: edge, color: css("--ink-3"), dashStyle: "ShortDash", width: 1, zIndex: 4,
-      label: { text: "paper's last bin", rotation: 0, align: "right", x: -6, y: 14, style: { color: css("--ink-2"), fontSize: "11px" } },
-    }] : [],
   };
 }
 
@@ -23,7 +19,7 @@ const ttRow = (color, name, value, extra = "", kind = "line", mono = false) =>
 
 /* ----------------------------------------------------------- Figure 1 */
 // fig1.rows: [bin_start, retrieved, sites_block, sites_permit, sites_mention]
-export function fig1Values(fig1, { range = "paper", smooth = 1 } = {}) {
+export function fig1Values(fig1, { range = "full", smooth = 1 } = {}) {
   const W = fig1.width;
   const rows = range === "full" ? fig1.rows : fig1.rows.filter((r) => r[0] < fig1.published_last_edge);
   const share = (idx) => {
@@ -40,12 +36,12 @@ export function fig1Values(fig1, { range = "paper", smooth = 1 } = {}) {
 }
 export const fig1YMax = (vals) => niceCeil(Math.max(...vals.flatMap((v) => [...v.block, ...v.permit]).filter((x) => x !== null)), 2);
 
-export function fig1Options(v, { yMax = null, showEdge = false } = {}) {
+export function fig1Options(v, { yMax = null } = {}) {
   const lastX = v.rows.length ? v.rows[v.rows.length - 1][0] + v.W : 1e6;
   const lw = v.smooth > 1 ? 2 : 1.25;
   return {
     chart: { type: "line", zooming: { type: "x" } },
-    xAxis: rankAxis(v.W, lastX, showEdge ? v.edge : null),
+    xAxis: rankAxis(v.W, lastX),
     yAxis: { min: 0, max: yMax, tickAmount: 6, title: { text: "Share of retrieved robots.txt files" }, labels: { format: "{value}%" } },
     legend: { enabled: true, align: "left", verticalAlign: "top", margin: 6, symbolWidth: 16 },
     tooltip: {
@@ -106,7 +102,7 @@ export function fig2Values(fig2, { range = "paper", status = "b" } = {}) {
 }
 export const fig2YMax = (vals) => niceCeil(Math.max(...vals.flatMap((v) => Object.values(v.series).flat())), 50);
 
-export function fig2Options(v, { highlight = new Map(), yMax = null, showEdge = false, onPick = null } = {}) {
+export function fig2Options(v, { highlight = new Map(), yMax = null, onPick = null } = {}) {
   const ctx = css("--context-line");
   const lastX = v.starts.length ? v.starts[v.starts.length - 1] + v.W : 1e6;
   const series = v.order.map((ua) => {
@@ -123,7 +119,7 @@ export function fig2Options(v, { highlight = new Map(), yMax = null, showEdge = 
   const verb = v.status === "b" ? "blocking" : "permitting";
   return {
     chart: { type: "line", zooming: { type: "x" } },
-    xAxis: rankAxis(v.W, lastX, showEdge ? v.edge : null),
+    xAxis: rankAxis(v.W, lastX),
     yAxis: { min: 0, max: yMax, allowDecimals: false, title: { text: `Sites ${verb} the bot` } },
     legend: { enabled: false },
     tooltip: {
@@ -222,10 +218,11 @@ export function table2Element(t2) {
 }
 
 /* ----------------------------------------------------------- Figure 2 color slots */
-// Up to six highlighted bots. A bot keeps its slot while it stays selected, so
-// adding or removing one never repaints the others.
+// Up to five highlighted bots (five identity colors, none violet or teal, which
+// mean blocked and permitted elsewhere). A bot keeps its slot while it stays
+// selected, so adding or removing one never repaints the others.
 export class Slots {
-  constructor(n = 6) { this.slots = new Array(n).fill(null); }
+  constructor(n = 5) { this.slots = new Array(n).fill(null); }
   set(list) { this.slots.fill(null); list.slice(0, this.slots.length).forEach((ua, i) => { this.slots[i] = ua; }); }
   add(ua) { if (this.has(ua)) return true; const i = this.slots.indexOf(null); if (i < 0) return false; this.slots[i] = ua; return true; }
   remove(ua) { const i = this.slots.indexOf(ua); if (i >= 0) this.slots[i] = null; }

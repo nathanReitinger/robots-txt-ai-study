@@ -19,6 +19,8 @@ async function main() {
   const note = el("span", { class: "wave-note" });
   $("#wave-controls").append(...[site.waves.length > 1 ? el("div", { class: "control" }, el("span", { text: "Showing" }), seg) : null, note].filter(Boolean));
   segmented(seg, waveOptions(site), wave, (w) => { wave = w; setWave(w); draw(); }, { label: "Wave" });
+  // One scan: its dates are already in the header and under the heading.
+  $("#wave-controls").hidden = site.waves.length < 2;
 
   /* ------------------------------------------------ tranche chart card */
   const card = chartCard({
@@ -42,16 +44,17 @@ async function main() {
     const silent = s.robots_retrieved - s.sites_mentioning_any;
     const r = s.robots_retrieved;
     $("#hero-figure").replaceChildren(
-      el("div", { class: "value num", text: fmtPct(silent / r) }),
-      el("div", { class: "label" }, `of the ${fmtInt(r)} robots.txt files retrieved name none of the 56 AI bots. Only `,
-        el("strong", { text: fmtPct(s.sites_blocking_any / r) }), " block at least one."),
+      el("div", { class: "value num", text: fmtPct(s.sites_permitting_any / r) }),
+      el("div", { class: "label" }, `of the ${fmtInt(r)} robots.txt files retrieved explicitly permit at least one of the 56 AI bots. `,
+        el("strong", { text: fmtPct(s.sites_blocking_any / r) }), " block at least one, and ",
+        el("strong", { text: fmtPct(silent / r) }), " name none of them."),
       el("div", { class: "meter", role: "img", "aria-label": `Blocks at least one AI bot ${fmtPct(s.sites_blocking_any / r)}, permits only ${fmtPct(permitOnly / r)}, names none ${fmtPct(silent / r)}` },
-        el("span", { style: { width: `${(100 * s.sites_blocking_any) / r}%`, background: css("--blocked") } }),
-        el("span", { style: { width: `${(100 * permitOnly) / r}%`, background: css("--permitted") } })),
+        el("span", { class: "m-blocked", style: { width: `${(100 * s.sites_blocking_any) / r}%` } }),
+        el("span", { class: "m-permitted", style: { width: `${(100 * permitOnly) / r}%` } })),
       el("div", { class: "meter-legend" },
         el("span", {}, el("i", { class: "key blocked" }), `Block ≥1 bot · ${fmtInt(s.sites_blocking_any)}`),
         el("span", {}, el("i", { class: "key permitted" }), `Permit only · ${fmtInt(permitOnly)}`),
-        el("span", {}, el("i", { class: "key", style: { background: css("--grid"), outline: `1px solid ${css("--border-strong")}` } }), `Name no AI bot · ${fmtInt(silent)}`)));
+        el("span", {}, el("i", { class: "key", style: { background: "var(--grid)", boxShadow: "inset 0 0 0 1px var(--border-strong)" } }), `Name no AI bot · ${fmtInt(silent)}`)));
 
     /* KPIs */
     const sb = ovB ? ovB.summary : null;
@@ -62,7 +65,7 @@ async function main() {
       delta ? el("div", { class: "k-delta muted", text: delta }) : null);
     const vs = (k, denomK = "robots_retrieved") => (sb && wave !== "2024" ? `${pp(sb[k] / sb[denomK], s[k] / s[denomK])} vs ${o.short_label}` : null);
     $("#kpis").replaceChildren(
-      kpi("Websites in the list", fmtInt(s.sites_in_list), `Tranco ${w.tranco.list_id}, ${w.tranco.list_date}`),
+      kpi("Websites in the list", fmtInt(s.sites_in_list), `Tranco ${w.tranco.list_id}, 22 Oct 2024`),
       kpi("robots.txt retrieved", fmtInt(r), `${fmtPct(r / s.sites_in_list)} of sites`, null, vs("robots_retrieved", "sites_in_list")),
       kpi("Name ≥1 AI bot", fmtInt(s.sites_mentioning_any), `${fmtPct(s.sites_mentioning_any / r)} of retrieved files`, "mention", vs("sites_mentioning_any")),
       kpi("Block ≥1 AI bot", fmtInt(s.sites_blocking_any), `${fmtPct(s.sites_blocking_any / r)} of retrieved files`, "blocked", vs("sites_blocking_any")),
