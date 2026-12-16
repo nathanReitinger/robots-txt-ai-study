@@ -1,0 +1,84 @@
+{
+  "wave": "2024",
+  "built_utc": "2026-12-16T17:09:16+00:00",
+  "inputs": {
+    "compiled_csv": {
+      "file": "compiled_checkMe.csv",
+      "bytes": 4871233651,
+      "sha256": "27fccf32ef7e5943697d57b9c94eac696d513a975492cc47be7a5fbc9916954b"
+    },
+    "tranco_csv": {
+      "file": "22oct2024.csv",
+      "bytes": 22693929,
+      "sha256": "a940469016bb51c498685604513bb52103a3dd324ab41500394b8f3494c5b92d"
+    }
+  },
+  "summary": {
+    "sites_in_list": 1000000,
+    "robots_retrieved": 843089,
+    "sites_mentioning_any": 47724,
+    "sites_blocking_any": 36188,
+    "sites_permitting_any": 17986,
+    "site_user_agent_rows": 294716,
+    "blocked_rows": 178698,
+    "permitted_rows": 116018,
+    "user_agent_strings": 56,
+    "compiled_rows": 47212984
+  },
+  "raw_value_counts": {
+    "path": {
+      "/": 47212984
+    },
+    "bot_listed_specifically": {
+      "no_mention_of_this_bot": 46918268,
+      "yes_bot_specified": 294716
+    },
+    "allowed_disallowed_to_scrape": {
+      "unknown": 46918268,
+      "allowed to access": 116018,
+      "prohibited from access": 178698
+    }
+  },
+  "checks": {
+    "rows_per_site_equal_ua_count": {
+      "ok": true,
+      "detail": "56 user-agent strings per site; bad sites: 0"
+    },
+    "no_duplicate_ua_within_site": {
+      "ok": true,
+      "detail": "bad sites: 0"
+    },
+    "one_domain_per_site": {
+      "ok": true,
+      "detail": "bad: 0"
+    },
+    "one_robots_url_per_site": {
+      "ok": true,
+      "detail": "bad: 0"
+    },
+    "mention_iff_resolved_status": {
+      "ok": true,
+      "detail": "inconsistent rows: 0"
+    },
+    "path_always_root": {
+      "ok": true,
+      "detail": "{'/': 47212984}"
+    },
+    "all_user_agents_documented": {
+      "ok": true,
+      "detail": "undocumented: []"
+    },
+    "tranco_has_1M_unique_ranks": {
+      "ok": true,
+      "detail": "rows=1,000,000"
+    },
+    "every_scraped_rank_in_tranco": {
+      "ok": true,
+      "detail": "unmatched ranks: 0"
+    },
+    "scraped_domain_matches_tranco": {
+      "ok": true,
+      "detail": "mismatched domains: 1"
+    }
+  }
+}

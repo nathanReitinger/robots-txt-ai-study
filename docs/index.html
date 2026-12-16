@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>robots.txt × AI bots · a million websites</title>
+<meta name="description" content="Companion data site for the article robots.txt: which of the Tranco top million websites block or permit 56 AI crawlers in robots.txt. Interactive figures, a domain lookup, and the full dataset.">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/site.css">
+<script>try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<script defer src="https://cdn.jsdelivr.net/npm/highcharts@12.6.2/highcharts.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/highcharts@12.6.2/modules/exporting.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/highcharts@12.6.2/modules/offline-exporting.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/highcharts@12.6.2/modules/accessibility.js"></script>
+<script type="module" src="assets/js/home.js"></script>
+</head>
+<body>
+<main id="main">
+  <section class="hero">
+    <div>
+      <div class="page-head" style="margin:0 0 10px"><div class="eyebrow">Companion data for the article <cite>robots.txt</cite></div></div>
+      <h1>Which websites tell AI bots to stay out?</h1>
+      <p class="lede">In November and December 2024, the robots.txt file of every site on the Tranco top-million list was collected and checked for 56 AI crawler names. This site rebuilds the paper's figures and tables from that raw data, lets you look up any of the million sites, and publishes all of it for reuse.</p>
+      <div class="hero-actions">
+        <a class="btn primary" href="figures.html">See the paper's figures</a>
+        <a class="btn" href="explore.html">Look up a website</a>
+        <a class="btn" href="data.html">Download the data</a>
+      </div>
+    </div>
+    <div class="hero-figure" id="hero-figure" aria-live="polite"><div class="loading">Loading…</div></div>
+  </section>
+
+  <div class="controls" id="wave-controls" aria-label="Dataset"></div>
+  <div class="kpis" id="kpis"></div>
+
+  <div id="tranche-chart"></div>
+
+  <section aria-labelledby="findings-h">
+    <div class="section-head">
+      <h2 id="findings-h">What the data shows</h2>
+      <a href="findings.html">All findings →</a>
+    </div>
+    <div class="grid cols-3" id="findings-cards"></div>
+  </section>
+
+  <section aria-labelledby="lookup-h">
+    <div class="card">
+      <h2 id="lookup-h" style="font-size:1.3rem">Look up a website</h2>
+      <p class="muted">See what a site's robots.txt said about each AI bot, with links to the file and to an archived copy from the time of the scan.</p>
+      <form class="lookup" id="lookup-form" action="explore.html" method="get" role="search">
+        <input type="search" name="q" placeholder="e.g. nytimes.com" aria-label="Domain to look up" autocomplete="off" spellcheck="false" required>
+        <button class="btn primary" type="submit">Look up</button>
+      </form>
+    </div>
+  </section>
+
+  <section aria-labelledby="about-h">
+    <h2 id="about-h" class="sr-only">About this site</h2>
+    <div class="grid cols-3" id="about-cards"></div>
+  </section>
+</main>
+</body>
+</html>

@@ -1,0 +1,51 @@
+{
+  "title": "robots.txt and AI bots: one million websites",
+  "article": {
+    "title": "robots.txt",
+    "author": "Nathan Reitinger",
+    "venue": "Northwestern Journal of Technology and Intellectual Property"
+  },
+  "zenodo": {
+    "record": "https://zenodo.org/records/24838189",
+    "doi": "10.5281/zenodo.24838189",
+    "concept_doi": "10.5281/zenodo.24837355"
+  },
+  "github_repo": "nathanReitinger/robots-txt-ai-study",
+  "built_utc": "2026-12-16T21:15:38+00:00",
+  "waves": [
+    {
+      "id": "2024",
+      "label": "Nov–Dec 2024 scan",
+      "short_label": "2024",
+      "in_paper": true,
+      "tranco": {
+        "list_id": "93JZ2",
+        "list_date": "2024-10-22",
+        "list_type": "daily, 30-day Dowdall combination (CrUX, Farsight, Majestic, Radar, Umbrella), pay-level domains",
+        "permalink": "https://tranco-list.eu/list/93JZ2/1000000",
+        "id_provenance": "inferred: list published 2024-10-22 22:00 UTC; 22oct2024.csv saved 2024-10-23 02:14 UTC"
+      },
+      "scan_window": "November–December 2024",
+      "wayback_timestamp": "20241201",
+      "available": true,
+      "summary": {
+        "sites_in_list": 1000000,
+        "robots_retrieved": 843089,
+        "sites_mentioning_any": 47724,
+        "sites_blocking_any": 36188,
+        "sites_permitting_any": 17986,
+        "site_user_agent_rows": 294716,
+        "blocked_rows": 178698,
+        "permitted_rows": 116018,
+        "user_agent_strings": 56,
+        "compiled_rows": 47212984
+      }
+    }
+  ],
+  "validation": {
+    "n_values_checked": 90,
+    "n_values_matching": 90,
+    "all_values_match": true,
+    "order_notes": 1
+  }
+}

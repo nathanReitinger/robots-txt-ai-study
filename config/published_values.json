@@ -1,0 +1,42 @@
+{
+  "_comment": "Numbers as printed in the article (robots.txt, Reitinger), Part IV and Tables 1-2. Used by pipeline/paper_artifacts.py to verify that this repository reproduces the published results from the raw data.",
+  "wave": "2024",
+  "text": {
+    "sites_visited": 1000000,
+    "robots_retrieved": 843089,
+    "sites_mentioning_any": 47724,
+    "sites_blocking_any": 36188,
+    "gptbot_blocked_sites": 18853,
+    "applebot_permitted_sites": 9443
+  },
+  "table2": {
+    "[1,100)":    {"files": 70,     "mention": 20,    "block": 13,    "permit": 10},
+    "[100,1K)":   {"files": 653,    "mention": 179,   "block": 132,   "permit": 101},
+    "[1K,10K)":   {"files": 7249,   "mention": 1274,  "block": 946,   "permit": 639},
+    "[10K,100K)": {"files": 74037,  "mention": 7020,  "block": 5767,  "permit": 2663},
+    "[100K,1M)":  {"files": 761080, "mention": 39231, "block": 29330, "permit": 14573},
+    "Sum":        {"files": 843089, "mention": 47724, "block": 36188, "permit": 17986}
+  },
+  "table1": {
+    "most_blocked": {
+      "[1,100)":    [["Google-Extended", 9], ["GPTBot", 9], ["FacebookBot", 6], ["Amazonbot", 5], ["PetalBot", 5]],
+      "[100,1K)":   [["GPTBot", 93], ["CCBot", 82], ["Google-Extended", 68], ["Bytespider", 52], ["ClaudeBot", 51]],
+      "[1K,10K)":   [["GPTBot", 668], ["CCBot", 515], ["Google-Extended", 382], ["ChatGPT-User", 359], ["anthropic-ai", 315]],
+      "[10K,100K)": [["GPTBot", 3742], ["CCBot", 2580], ["Google-Extended", 2035], ["ChatGPT-User", 1977], ["anthropic-ai", 1679]],
+      "[100K,1M)":  [["GPTBot", 14341], ["CCBot", 10389], ["PetalBot", 8477], ["ChatGPT-User", 7169], ["Google-Extended", 6397]]
+    },
+    "most_permitted": {
+      "[1,100)":    [["facebookexternalhit", 10], ["Applebot", 8], ["anthropic-ai", 3], ["Applebot-Extended", 3], ["Bytespider", 3]],
+      "[100,1K)":   [["Applebot", 69], ["facebookexternalhit", 35], ["GPTBot", 26], ["FacebookBot", 25], ["CCBot", 23]],
+      "[1K,10K)":   [["Applebot", 430], ["facebookexternalhit", 261], ["GPTBot", 290], ["ChatGPT-User", 240], ["CCBot", 230]],
+      "[10K,100K)": [["Applebot", 1348], ["facebookexternalhit", 697], ["GPTBot", 561], ["CCBot", 400], ["FacebookBot", 395]],
+      "[100K,1M)":  [["Applebot", 7588], ["GPTBot", 5384], ["FacebookBot", 5020], ["facebookexternalhit", 4958], ["ChatGPT-User", 4653]]
+    },
+    "least_blocked": {
+      "[100K,1M)":  [["Peer39_crawler", 103], ["Peer39_crawler/1.0", 101], ["OmigiliBot", 61], ["Omigili", 40], ["iaskspider/2.0", 26]]
+    },
+    "least_permitted": {
+      "[100K,1M)":  [["Seekr", 47], ["Omigili", 30], ["Magpie-crawler", 20], ["OmigiliBot", 9], ["DuckAssistBot", 4]]
+    }
+  }
+}

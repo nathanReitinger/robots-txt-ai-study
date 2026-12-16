@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: "If you use this data or code, please cite the article and the dataset."
+title: "robots.txt and AI bots: one million websites (data and code)"
+type: dataset
+authors:
+  - family-names: Reitinger
+    given-names: Nathan
+license: CC-BY-4.0
+# Concept DOI: always resolves to the latest version of the Zenodo deposit.
+doi: 10.5281/zenodo.24837355
+url: "https://zenodo.org/records/24838189"
+repository-code: "https://github.com/nathanReitinger/robots-txt-ai-study"
+keywords:
+  - robots.txt
+  - web crawling
+  - AI training data
+  - user agents
+  - Tranco
+preferred-citation:
+  type: article
+  title: "robots.txt"
+  authors:
+    - family-names: Reitinger
+      given-names: Nathan
+  journal: "Northwestern Journal of Technology and Intellectual Property"
+  # Add volume, issue, year and pages once the article is published.

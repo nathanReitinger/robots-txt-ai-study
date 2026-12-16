@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data · robots.txt × AI bots</title>
+<meta name="description" content="Download the robots.txt AI-bot dataset: one row per Tranco top-million site, one row per site and AI user agent, every derived table, checksums, a codebook and code to load it.">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/site.css">
+<script>try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<script type="module" src="assets/js/data.js"></script>
+</head>
+<body>
+<main id="main">
+  <div class="page-head">
+    <div class="eyebrow">Data</div>
+    <h1>All of the data</h1>
+    <p class="lede">Everything behind this site, ready to download, with checksums. The archived copy on Zenodo adds the raw scan output (47.2 million rows) and carries a DOI to cite.</p>
+  </div>
+  <nav class="toc" aria-label="On this page">
+    <a href="#cite">Cite</a><a href="#files">Files</a><a href="#raw">Raw scan output</a><a href="#codebook">Codebook</a><a href="#load">Load it</a><a href="#license">License</a>
+  </nav>
+
+  <section id="cite" aria-labelledby="cite-h">
+    <div class="grid cols-2">
+      <div class="card">
+        <h2 id="cite-h" style="font-size:1.25rem">Cite the data</h2>
+        <p id="cite-text" class="small"></p>
+        <pre><code id="bibtex"></code></pre>
+        <button class="btn small" type="button" id="copy-bib">Copy BibTeX</button>
+      </div>
+      <div class="card">
+        <h2 style="font-size:1.25rem">Archived on Zenodo</h2>
+        <p class="small muted">Zenodo holds versioned copies of these files plus the raw scraper output that is too large for this site. The concept DOI always resolves to the latest version; each version also has its own DOI.</p>
+        <dl class="meta" id="zenodo-meta"></dl>
+      </div>
+    </div>
+  </section>
+
+  <section id="files" aria-labelledby="files-h">
+    <div class="section-head"><h2 id="files-h">Files</h2><span class="small muted" id="files-note"></span></div>
+    <div id="files-body"><div class="loading">Loading…</div></div>
+  </section>
+
+  <section id="raw" aria-labelledby="raw-h">
+    <h2 id="raw-h">Raw scan output</h2>
+    <div class="prose">
+      <p>The scraper wrote one row per site and AI user-agent string: 843,089 retrieved robots.txt files × 56 strings = 47,212,984 rows (4.9 GB uncompressed) for the 2024 scan. Everything on this site is derived from that file and the Tranco list, and the pipeline in the repository rebuilds it all with one command. Both are archived on Zenodo rather than here, as <code>2024_raw_scan_output.csv.gz</code> and <code>2024_tranco_93JZ2_2024-10-22.csv.gz</code>.</p>
+    </div>
+    <div class="table-wrap fit">
+      <table>
+        <thead><tr><th>Column</th><th>Meaning</th><th>Values</th></tr></thead>
+        <tbody>
+          <tr><td class="ua">tranco_target</td><td>Domain from the Tranco list</td><td>e.g. <code>google.com</code></td></tr>
+          <tr><td class="ua">final_destination</td><td>URL of the robots.txt that was read, after following redirects from <code>http://domain</code></td><td>e.g. <code>https://www.google.com/robots.txt</code></td></tr>
+          <tr><td class="ua">bot</td><td>AI user-agent string searched for</td><td>56 strings (see Methods)</td></tr>
+          <tr><td class="ua">path</td><td>Path tested</td><td>always <code>/</code></td></tr>
+          <tr><td class="ua">bot_listed_specifically</td><td>Whether the string occurs in the file (case-sensitive substring)</td><td><code>yes_bot_specified</code>, <code>no_mention_of_this_bot</code></td></tr>
+          <tr><td class="ua">allowed_disallowed_to_scrape</td><td>Parser verdict for that user agent on <code>/</code></td><td><code>prohibited from access</code>, <code>allowed to access</code>, <code>unknown</code> (not named)</td></tr>
+          <tr><td class="ua">rank</td><td>Tranco rank</td><td>1–1,000,000</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="codebook" aria-labelledby="codebook-h">
+    <h2 id="codebook-h">Codebook</h2>
+    <div class="grid cols-2">
+      <div>
+        <h3><code>sites.csv.gz</code> / <code>sites.parquet</code></h3>
+        <p class="small muted">One row per Tranco rank, 1,000,000 rows, including sites with no robots.txt.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Column</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td class="ua">rank</td><td>Tranco rank (1 = most popular)</td></tr>
+              <tr><td class="ua">domain</td><td>Domain as listed by Tranco (pay-level domain, lowercase, punycode)</td></tr>
+              <tr><td class="ua">tranche</td><td>Popularity tranche, labelled as in the paper: <code>[1,100)</code>, <code>[100,1K)</code>, <code>[1K,10K)</code>, <code>[10K,100K)</code>, <code>[100K,1M)</code> (the last includes rank 1,000,000)</td></tr>
+              <tr><td class="ua">robots_retrieved</td><td>1 if a robots.txt was retrieved, else 0</td></tr>
+              <tr><td class="ua">robots_url</td><td>URL the robots.txt was read from (empty if none)</td></tr>
+              <tr><td class="ua">n_mentioned</td><td>Number of the 56 strings the file names (empty if no file)</td></tr>
+              <tr><td class="ua">n_blocked</td><td>Number of named strings that may not fetch <code>/</code></td></tr>
+              <tr><td class="ua">n_permitted</td><td>Number of named strings that may fetch <code>/</code></td></tr>
+              <tr><td class="ua">blocked</td><td>Blocked strings, <code>|</code>-separated, in the scraper's order</td></tr>
+              <tr><td class="ua">permitted</td><td>Permitted strings, <code>|</code>-separated</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div>
+        <h3><code>site_user_agent.csv.gz</code></h3>
+        <p class="small muted">Long format: one row per site and named string (294,716 rows in 2024). Strings a file does not name are left out.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Column</th><th>Meaning</th></tr></thead>
+            <tbody>
+              <tr><td class="ua">rank</td><td>Tranco rank</td></tr>
+              <tr><td class="ua">domain</td><td>Domain</td></tr>
+              <tr><td class="ua">user_agent</td><td>One of the 56 strings</td></tr>
+              <tr><td class="ua">status</td><td><code>blocked</code> or <code>permitted</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3 style="margin-top:18px">Derived tables</h3>
+        <p class="small">The files under <code>derived/</code> are the exact values behind each figure and table: Table 1 and 2, Figure 1 (1,000-rank bins) and Figure 2 (10,000-rank bins, per user agent), each in the paper's range and the full range, plus the findings and the validation report. <code>build_meta.json</code> records input checksums, row counts and the result of every data check.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="load" aria-labelledby="load-h">
+    <h2 id="load-h">Load it</h2>
+    <div class="grid cols-3" id="snippets"></div>
+  </section>
+
+  <section id="license" aria-labelledby="license-h">
+    <h2 id="license-h">License</h2>
+    <div class="prose">
+      <p>The data are released under <a href="https://creativecommons.org/licenses/by/4.0/">Creative Commons Attribution 4.0</a> (CC BY 4.0), matching the Zenodo record; please cite the DOI. The code in the repository is under the MIT license. Domain ranks come from the <a href="https://tranco-list.eu/">Tranco list</a> (Le Pochat et al., NDSS 2019). robots.txt files are the work of their sites' owners; this dataset records only which AI user agents each file names and how a parser reads its rules.</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>

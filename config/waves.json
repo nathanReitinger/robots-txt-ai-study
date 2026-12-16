@@ -1,0 +1,24 @@
+{
+  "_comment": "The scan(s) the pipeline builds. 'inputs' point at the raw files produced by the original scraper. Paths are resolved relative to the repository root unless absolute; .gz versions are accepted. Raw inputs are NOT committed to git (they are deposited on Zenodo).",
+  "waves": [
+    {
+      "id": "2024",
+      "label": "Nov–Dec 2024 scan",
+      "short_label": "2024",
+      "in_paper": true,
+      "tranco": {
+        "list_id": "93JZ2",
+        "list_date": "2024-10-22",
+        "list_type": "daily, 30-day Dowdall combination (CrUX, Farsight, Majestic, Radar, Umbrella), pay-level domains",
+        "permalink": "https://tranco-list.eu/list/93JZ2/1000000",
+        "id_provenance": "inferred: list published 2024-10-22 22:00 UTC; 22oct2024.csv saved 2024-10-23 02:14 UTC"
+      },
+      "scan_window": "November–December 2024",
+      "inputs": {
+        "compiled_csv": "../data/compiled_checkMe.csv",
+        "tranco_csv": "../data/22oct2024.csv"
+      },
+      "wayback_timestamp": "20241201"
+    }
+  ]
+}

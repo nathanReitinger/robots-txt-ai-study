@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Explore · robots.txt × AI bots</title>
+<meta name="description" content="Look up any of the Tranco top million websites to see which AI crawlers its robots.txt blocked or permitted, browse every site that names an AI bot, and profile each bot.">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/site.css">
+<script>try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<script defer src="https://cdn.jsdelivr.net/npm/highcharts@12.6.2/highcharts.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/highcharts@12.6.2/modules/exporting.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/highcharts@12.6.2/modules/offline-exporting.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/highcharts@12.6.2/modules/accessibility.js"></script>
+<script type="module" src="assets/js/explore.js"></script>
+</head>
+<body>
+<main id="main">
+  <div class="page-head">
+    <div class="eyebrow">Explore</div>
+    <h1>Look up any of the million websites</h1>
+    <p class="lede">Every site on the Tranco list is here, including the 94% whose robots.txt names no AI bot. Look up one site, browse the sites that do name a bot, or open a profile of each bot.</p>
+  </div>
+  <nav class="toc" aria-label="On this page"><a href="#lookup">Look up a site</a><a href="#browse">Browse sites that name a bot</a><a href="#bots">Bot profiles</a></nav>
+
+  <section id="lookup" aria-labelledby="lookup-h">
+    <div class="card">
+      <h2 id="lookup-h" style="font-size:1.3rem">Look up a site</h2>
+      <form class="lookup" id="lookup-form" role="search">
+        <input type="search" id="lookup-input" name="q" placeholder="Domain or URL, e.g. nytimes.com" aria-label="Domain or URL to look up" autocomplete="off" spellcheck="false">
+        <button class="btn primary" type="submit">Look up</button>
+      </form>
+      <p class="small muted" id="lookup-examples" style="margin:10px 0 0"></p>
+      <div id="lookup-results" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section id="browse" aria-labelledby="browse-h">
+    <div class="section-head">
+      <h2 id="browse-h">Browse sites that name an AI bot</h2>
+      <span class="muted small" id="browse-count"></span>
+    </div>
+    <div class="controls" id="browse-controls"></div>
+    <div class="table-wrap" id="browse-table"></div>
+    <div class="pager" id="browse-pager"></div>
+  </section>
+
+  <section id="bots" aria-labelledby="bots-h">
+    <div class="section-head">
+      <h2 id="bots-h">Bot profiles</h2>
+    </div>
+    <div class="controls" id="bot-controls"></div>
+    <div id="bot-profile"></div>
+  </section>
+</main>
+</body>
+</html>

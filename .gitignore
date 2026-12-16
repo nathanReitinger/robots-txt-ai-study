@@ -1,0 +1,23 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Build outputs
+zenodo_upload/
+_site/
+
+# Raw scan inputs are large (4.9 GB for 2024) and live on Zenodo, not in git.
+# config/waves.json points at them (by default in ../data/, outside this repo).
+data/raw/
+*.csv.raw
+compiled_checkMe*.csv
+compiled_checkMe*.csv.gz

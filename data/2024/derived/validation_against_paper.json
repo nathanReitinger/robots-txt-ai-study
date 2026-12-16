@@ -1,0 +1,989 @@
+{
+  "n_values_checked": 90,
+  "n_values_matching": 90,
+  "all_values_match": true,
+  "order_notes": [
+    {
+      "group": "table1-order",
+      "item": "most_permitted [1K,10K)",
+      "published": [
+        "Applebot",
+        "facebookexternalhit",
+        "GPTBot",
+        "ChatGPT-User",
+        "CCBot"
+      ],
+      "reproduced": [
+        "Applebot",
+        "GPTBot",
+        "facebookexternalhit",
+        "ChatGPT-User",
+        "CCBot"
+      ],
+      "match": false,
+      "note": "published row order differs from computed ranking: computed Applebot 430, GPTBot 290, facebookexternalhit 261, ChatGPT-User 240, CCBot 230"
+    }
+  ],
+  "checks": [
+    {
+      "group": "text",
+      "item": "sites visited",
+      "published": 1000000,
+      "reproduced": 1000000,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "text",
+      "item": "robots.txt retrieved",
+      "published": 843089,
+      "reproduced": 843089,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "text",
+      "item": "sites mentioning >=1 AI bot",
+      "published": 47724,
+      "reproduced": 47724,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "text",
+      "item": "sites blocking >=1 AI bot",
+      "published": 36188,
+      "reproduced": 36188,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "text",
+      "item": "GPTBot blocked (sites)",
+      "published": 18853,
+      "reproduced": 18853,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "text",
+      "item": "Applebot permitted (sites)",
+      "published": 9443,
+      "reproduced": 9443,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table2",
+      "item": "[1,100) files",
+      "published": 70,
+      "reproduced": 70,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table2",
+      "item": "[1,100) mention",
+      "published": 20,
+      "reproduced": 20,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table2",
+      "item": "[1,100) block",
+      "published": 13,
+      "reproduced": 13,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table2",
+      "item": "[1,100) permit",
+      "published": 10,
+      "reproduced": 10,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table2",
+      "item": "[100,1K) files",
+      "published": 653,
+      "reproduced": 653,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table2",
+      "item": "[100,1K) mention",
+      "published": 179,
+      "reproduced": 179,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table2",
+      "item": "[100,1K) block",
+      "published": 132,
+      "reproduced": 132,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table2",
+      "item": "[100,1K) permit",
+      "published": 101,
+      "reproduced": 101,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table2",
+      "item": "[1K,10K) files",
+      "published": 7249,
+      "reproduced": 7249,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table2",
+      "item": "[1K,10K) mention",
+      "published": 1274,
+      "reproduced": 1274,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table2",
+      "item": "[1K,10K) block",
+      "published": 946,
+      "reproduced": 946,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table2",
+      "item": "[1K,10K) permit",
+      "published": 639,
+      "reproduced": 639,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table2",
+      "item": "[10K,100K) files",
+      "published": 74037,
+      "reproduced": 74037,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table2",
+      "item": "[10K,100K) mention",
+      "published": 7020,
+      "reproduced": 7020,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table2",
+      "item": "[10K,100K) block",
+      "published": 5767,
+      "reproduced": 5767,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table2",
+      "item": "[10K,100K) permit",
+      "published": 2663,
+      "reproduced": 2663,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table2",
+      "item": "[100K,1M) files",
+      "published": 761080,
+      "reproduced": 761080,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table2",
+      "item": "[100K,1M) mention",
+      "published": 39231,
+      "reproduced": 39231,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table2",
+      "item": "[100K,1M) block",
+      "published": 29330,
+      "reproduced": 29330,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table2",
+      "item": "[100K,1M) permit",
+      "published": 14573,
+      "reproduced": 14573,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table2",
+      "item": "Sum files",
+      "published": 843089,
+      "reproduced": 843089,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table2",
+      "item": "Sum mention",
+      "published": 47724,
+      "reproduced": 47724,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table2",
+      "item": "Sum block",
+      "published": 36188,
+      "reproduced": 36188,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table2",
+      "item": "Sum permit",
+      "published": 17986,
+      "reproduced": 17986,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1",
+      "item": "most_blocked [1,100) Google-Extended",
+      "published": 9,
+      "reproduced": 9,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1",
+      "item": "most_blocked [1,100) GPTBot",
+      "published": 9,
+      "reproduced": 9,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1",
+      "item": "most_blocked [1,100) FacebookBot",
+      "published": 6,
+      "reproduced": 6,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1",
+      "item": "most_blocked [1,100) Amazonbot",
+      "published": 5,
+      "reproduced": 5,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1",
+      "item": "most_blocked [1,100) PetalBot",
+      "published": 5,
+      "reproduced": 5,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1-order",
+      "item": "most_blocked [1,100)",
+      "published": [
+        "Google-Extended",
+        "GPTBot",
+        "FacebookBot",
+        "Amazonbot",
+        "PetalBot"
+      ],
+      "reproduced": [
+        "Google-Extended",
+        "GPTBot",
+        "FacebookBot",
+        "Amazonbot",
+        "PetalBot"
+      ],
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1",
+      "item": "most_blocked [100,1K) GPTBot",
+      "published": 93,
+      "reproduced": 93,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1",
+      "item": "most_blocked [100,1K) CCBot",
+      "published": 82,
+      "reproduced": 82,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1",
+      "item": "most_blocked [100,1K) Google-Extended",
+      "published": 68,
+      "reproduced": 68,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1",
+      "item": "most_blocked [100,1K) Bytespider",
+      "published": 52,
+      "reproduced": 52,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1",
+      "item": "most_blocked [100,1K) ClaudeBot",
+      "published": 51,
+      "reproduced": 51,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1-order",
+      "item": "most_blocked [100,1K)",
+      "published": [
+        "GPTBot",
+        "CCBot",
+        "Google-Extended",
+        "Bytespider",
+        "ClaudeBot"
+      ],
+      "reproduced": [
+        "GPTBot",
+        "CCBot",
+        "Google-Extended",
+        "Bytespider",
+        "ClaudeBot"
+      ],
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1",
+      "item": "most_blocked [1K,10K) GPTBot",
+      "published": 668,
+      "reproduced": 668,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1",
+      "item": "most_blocked [1K,10K) CCBot",
+      "published": 515,
+      "reproduced": 515,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1",
+      "item": "most_blocked [1K,10K) Google-Extended",
+      "published": 382,
+      "reproduced": 382,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1",
+      "item": "most_blocked [1K,10K) ChatGPT-User",
+      "published": 359,
+      "reproduced": 359,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1",
+      "item": "most_blocked [1K,10K) anthropic-ai",
+      "published": 315,
+      "reproduced": 315,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1-order",
+      "item": "most_blocked [1K,10K)",
+      "published": [
+        "GPTBot",
+        "CCBot",
+        "Google-Extended",
+        "ChatGPT-User",
+        "anthropic-ai"
+      ],
+      "reproduced": [
+        "GPTBot",
+        "CCBot",
+        "Google-Extended",
+        "ChatGPT-User",
+        "anthropic-ai"
+      ],
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1",
+      "item": "most_blocked [10K,100K) GPTBot",
+      "published": 3742,
+      "reproduced": 3742,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1",
+      "item": "most_blocked [10K,100K) CCBot",
+      "published": 2580,
+      "reproduced": 2580,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1",
+      "item": "most_blocked [10K,100K) Google-Extended",
+      "published": 2035,
+      "reproduced": 2035,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1",
+      "item": "most_blocked [10K,100K) ChatGPT-User",
+      "published": 1977,
+      "reproduced": 1977,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1",
+      "item": "most_blocked [10K,100K) anthropic-ai",
+      "published": 1679,
+      "reproduced": 1679,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1-order",
+      "item": "most_blocked [10K,100K)",
+      "published": [
+        "GPTBot",
+        "CCBot",
+        "Google-Extended",
+        "ChatGPT-User",
+        "anthropic-ai"
+      ],
+      "reproduced": [
+        "GPTBot",
+        "CCBot",
+        "Google-Extended",
+        "ChatGPT-User",
+        "anthropic-ai"
+      ],
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1",
+      "item": "most_blocked [100K,1M) GPTBot",
+      "published": 14341,
+      "reproduced": 14341,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1",
+      "item": "most_blocked [100K,1M) CCBot",
+      "published": 10389,
+      "reproduced": 10389,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1",
+      "item": "most_blocked [100K,1M) PetalBot",
+      "published": 8477,
+      "reproduced": 8477,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1",
+      "item": "most_blocked [100K,1M) ChatGPT-User",
+      "published": 7169,
+      "reproduced": 7169,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1",
+      "item": "most_blocked [100K,1M) Google-Extended",
+      "published": 6397,
+      "reproduced": 6397,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1-order",
+      "item": "most_blocked [100K,1M)",
+      "published": [
+        "GPTBot",
+        "CCBot",
+        "PetalBot",
+        "ChatGPT-User",
+        "Google-Extended"
+      ],
+      "reproduced": [
+        "GPTBot",
+        "CCBot",
+        "PetalBot",
+        "ChatGPT-User",
+        "Google-Extended"
+      ],
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1",
+      "item": "most_permitted [1,100) facebookexternalhit",
+      "published": 10,
+      "reproduced": 10,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1",
+      "item": "most_permitted [1,100) Applebot",
+      "published": 8,
+      "reproduced": 8,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1",
+      "item": "most_permitted [1,100) anthropic-ai",
+      "published": 3,
+      "reproduced": 3,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1",
+      "item": "most_permitted [1,100) Applebot-Extended",
+      "published": 3,
+      "reproduced": 3,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1",
+      "item": "most_permitted [1,100) Bytespider",
+      "published": 3,
+      "reproduced": 3,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1-order",
+      "item": "most_permitted [1,100)",
+      "published": [
+        "facebookexternalhit",
+        "Applebot",
+        "anthropic-ai",
+        "Applebot-Extended",
+        "Bytespider"
+      ],
+      "reproduced": [
+        "facebookexternalhit",
+        "Applebot",
+        "anthropic-ai",
+        "Applebot-Extended",
+        "Bytespider"
+      ],
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1",
+      "item": "most_permitted [100,1K) Applebot",
+      "published": 69,
+      "reproduced": 69,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1",
+      "item": "most_permitted [100,1K) facebookexternalhit",
+      "published": 35,
+      "reproduced": 35,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1",
+      "item": "most_permitted [100,1K) GPTBot",
+      "published": 26,
+      "reproduced": 26,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1",
+      "item": "most_permitted [100,1K) FacebookBot",
+      "published": 25,
+      "reproduced": 25,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1",
+      "item": "most_permitted [100,1K) CCBot",
+      "published": 23,
+      "reproduced": 23,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1-order",
+      "item": "most_permitted [100,1K)",
+      "published": [
+        "Applebot",
+        "facebookexternalhit",
+        "GPTBot",
+        "FacebookBot",
+        "CCBot"
+      ],
+      "reproduced": [
+        "Applebot",
+        "facebookexternalhit",
+        "GPTBot",
+        "FacebookBot",
+        "CCBot"
+      ],
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1",
+      "item": "most_permitted [1K,10K) Applebot",
+      "published": 430,
+      "reproduced": 430,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1",
+      "item": "most_permitted [1K,10K) facebookexternalhit",
+      "published": 261,
+      "reproduced": 261,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1",
+      "item": "most_permitted [1K,10K) GPTBot",
+      "published": 290,
+      "reproduced": 290,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1",
+      "item": "most_permitted [1K,10K) ChatGPT-User",
+      "published": 240,
+      "reproduced": 240,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1",
+      "item": "most_permitted [1K,10K) CCBot",
+      "published": 230,
+      "reproduced": 230,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1-order",
+      "item": "most_permitted [1K,10K)",
+      "published": [
+        "Applebot",
+        "facebookexternalhit",
+        "GPTBot",
+        "ChatGPT-User",
+        "CCBot"
+      ],
+      "reproduced": [
+        "Applebot",
+        "GPTBot",
+        "facebookexternalhit",
+        "ChatGPT-User",
+        "CCBot"
+      ],
+      "match": false,
+      "note": "published row order differs from computed ranking: computed Applebot 430, GPTBot 290, facebookexternalhit 261, ChatGPT-User 240, CCBot 230"
+    },
+    {
+      "group": "table1",
+      "item": "most_permitted [10K,100K) Applebot",
+      "published": 1348,
+      "reproduced": 1348,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1",
+      "item": "most_permitted [10K,100K) facebookexternalhit",
+      "published": 697,
+      "reproduced": 697,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1",
+      "item": "most_permitted [10K,100K) GPTBot",
+      "published": 561,
+      "reproduced": 561,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1",
+      "item": "most_permitted [10K,100K) CCBot",
+      "published": 400,
+      "reproduced": 400,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1",
+      "item": "most_permitted [10K,100K) FacebookBot",
+      "published": 395,
+      "reproduced": 395,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1-order",
+      "item": "most_permitted [10K,100K)",
+      "published": [
+        "Applebot",
+        "facebookexternalhit",
+        "GPTBot",
+        "CCBot",
+        "FacebookBot"
+      ],
+      "reproduced": [
+        "Applebot",
+        "facebookexternalhit",
+        "GPTBot",
+        "CCBot",
+        "FacebookBot"
+      ],
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1",
+      "item": "most_permitted [100K,1M) Applebot",
+      "published": 7588,
+      "reproduced": 7588,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1",
+      "item": "most_permitted [100K,1M) GPTBot",
+      "published": 5384,
+      "reproduced": 5384,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1",
+      "item": "most_permitted [100K,1M) FacebookBot",
+      "published": 5020,
+      "reproduced": 5020,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1",
+      "item": "most_permitted [100K,1M) facebookexternalhit",
+      "published": 4958,
+      "reproduced": 4958,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1",
+      "item": "most_permitted [100K,1M) ChatGPT-User",
+      "published": 4653,
+      "reproduced": 4653,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1-order",
+      "item": "most_permitted [100K,1M)",
+      "published": [
+        "Applebot",
+        "GPTBot",
+        "FacebookBot",
+        "facebookexternalhit",
+        "ChatGPT-User"
+      ],
+      "reproduced": [
+        "Applebot",
+        "GPTBot",
+        "FacebookBot",
+        "facebookexternalhit",
+        "ChatGPT-User"
+      ],
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1",
+      "item": "least_blocked [100K,1M) Peer39_crawler",
+      "published": 103,
+      "reproduced": 103,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1",
+      "item": "least_blocked [100K,1M) Peer39_crawler/1.0",
+      "published": 101,
+      "reproduced": 101,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1",
+      "item": "least_blocked [100K,1M) OmigiliBot",
+      "published": 61,
+      "reproduced": 61,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1",
+      "item": "least_blocked [100K,1M) Omigili",
+      "published": 40,
+      "reproduced": 40,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1",
+      "item": "least_blocked [100K,1M) iaskspider/2.0",
+      "published": 26,
+      "reproduced": 26,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1-order",
+      "item": "least_blocked [100K,1M)",
+      "published": [
+        "Peer39_crawler",
+        "Peer39_crawler/1.0",
+        "OmigiliBot",
+        "Omigili",
+        "iaskspider/2.0"
+      ],
+      "reproduced": [
+        "Peer39_crawler",
+        "Peer39_crawler/1.0",
+        "OmigiliBot",
+        "Omigili",
+        "iaskspider/2.0"
+      ],
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1",
+      "item": "least_permitted [100K,1M) Seekr",
+      "published": 47,
+      "reproduced": 47,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1",
+      "item": "least_permitted [100K,1M) Omigili",
+      "published": 30,
+      "reproduced": 30,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1",
+      "item": "least_permitted [100K,1M) Magpie-crawler",
+      "published": 20,
+      "reproduced": 20,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1",
+      "item": "least_permitted [100K,1M) OmigiliBot",
+      "published": 9,
+      "reproduced": 9,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1",
+      "item": "least_permitted [100K,1M) DuckAssistBot",
+      "published": 4,
+      "reproduced": 4,
+      "match": true,
+      "note": ""
+    },
+    {
+      "group": "table1-order",
+      "item": "least_permitted [100K,1M)",
+      "published": [
+        "Seekr",
+        "Omigili",
+        "Magpie-crawler",
+        "OmigiliBot",
+        "DuckAssistBot"
+      ],
+      "reproduced": [
+        "Seekr",
+        "Omigili",
+        "Magpie-crawler",
+        "OmigiliBot",
+        "DuckAssistBot"
+      ],
+      "match": true,
+      "note": ""
+    }
+  ]
+}

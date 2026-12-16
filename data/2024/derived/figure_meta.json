@@ -1,0 +1,15 @@
+{
+  "wave": "2024",
+  "figure1_published_last_edge": 843000,
+  "figure2_published_last_edge": 840000,
+  "retrieved_sites": 843089,
+  "paper_highlight_user_agents": [
+    "GPTBot",
+    "CCBot",
+    "Google-Extended",
+    "ChatGPT-User",
+    "PetalBot"
+  ],
+  "excluded_from_published_figure1": 130933,
+  "excluded_from_published_figure2": 133439
+}

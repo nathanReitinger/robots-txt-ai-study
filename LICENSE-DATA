@@ -1,0 +1,26 @@
+The data in this repository is licensed under the Creative Commons Attribution 4.0
+International License (CC BY 4.0), the same license as the Zenodo deposit
+(https://doi.org/10.5281/zenodo.24837355).
+
+  Legal code: https://creativecommons.org/licenses/by/4.0/legalcode
+  Summary:    https://creativecommons.org/licenses/by/4.0/
+
+This covers:
+  data/                 tidy data and derived tables for each scan
+  config/               the user-agent list, wave metadata and published values
+  docs/data/            the JSON files the website reads
+  docs/assets/img/      images of the article's figures and tables
+
+You may share and adapt the data for any purpose, provided you give appropriate
+credit. Please cite the article and the dataset:
+
+  Nathan Reitinger, "robots.txt", Northwestern Journal of Technology and
+  Intellectual Property.
+
+  Reitinger, N. (2026). robots.txt [Data set]. Zenodo.
+  https://doi.org/10.5281/zenodo.24837355
+
+Domain ranks come from the Tranco list (https://tranco-list.eu/). If you use the
+ranks, please also cite: Victor Le Pochat, Tom Van Goethem, Samaneh
+Tajalizadehkhoob, Maciej Korczyński and Wouter Joosen, "Tranco: A
+Research-Oriented Top Sites Ranking Hardened Against Manipulation", NDSS 2019.

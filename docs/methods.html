@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Methods · robots.txt × AI bots</title>
+<meta name="description" content="How the robots.txt AI-bot data were collected and processed, what blocked and permitted mean, the 56 user-agent strings, the check against every number in the paper, and the caveats.">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/site.css">
+<script>try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<script type="module" src="assets/js/methods.js"></script>
+</head>
+<body>
+<main id="main">
+  <div class="page-head">
+    <div class="eyebrow">Methods</div>
+    <h1>How the data were made</h1>
+    <p class="lede">From the Tranco list to the numbers on this site: the collection, the definitions, the 56 user-agent strings, a check of every number the paper prints, and what the data can and cannot tell you.</p>
+  </div>
+  <nav class="toc" aria-label="On this page">
+    <a href="#collection">Collection</a><a href="#definitions">Definitions</a><a href="#user-agents">The 56 strings</a><a href="#validation">Reproduction check</a><a href="#caveats">Caveats</a><a href="#reproduce">Reproduce it</a>
+  </nav>
+
+  <section id="collection" aria-labelledby="collection-h">
+    <h2 id="collection-h">Collection</h2>
+    <ol class="steps prose" style="max-width:860px">
+      <li><strong>The list.</strong> The Tranco top-million list ranks pay-level domains by combining five popularity sources over 30 days (Chrome UX Report, Farsight, Majestic, Cloudflare Radar and Cisco Umbrella). The 2024 scan used the list generated on 22 October 2024 (<span id="tranco-2024">ID 93JZ2</span>).</li>
+      <li><strong>The visit.</strong> In November and December 2024 a browser driven by Selenium opened each domain at <code>http://domain</code>, followed any redirects, and fetched <code>/robots.txt</code> from the root of the address where it landed. 843,089 of the 1,000,000 sites returned a file.</li>
+      <li><strong>The search.</strong> Each file was searched for 56 AI user-agent strings (listed below), as case-sensitive substrings.</li>
+      <li><strong>The verdict.</strong> For each string found, a robots.txt parser (reppy, with Protego where reppy failed) answered one question: may this user agent fetch the site's front page, <code>/</code>? No means <em>blocked</em>; yes means <em>permitted</em>.</li>
+      <li><strong>The output.</strong> One row per site and string, 47.2 million rows, compiled by the original analysis script (<code>real_a_best.py</code>).</li>
+      <li><strong>This repository.</strong> <code>build_wave.py</code> turns that output into tidy tables and runs data checks; <code>paper_artifacts.py</code> recomputes every figure and table and compares them with the paper; <code>findings.py</code> adds the further analyses; <code>site_data.py</code> writes the files this site reads.</li>
+    </ol>
+  </section>
+
+  <section id="definitions" aria-labelledby="definitions-h">
+    <h2 id="definitions-h">Definitions</h2>
+    <div class="grid cols-2">
+      <div class="prose">
+        <dl class="meta" style="gap:10px 18px">
+          <dt><strong>Retrieved</strong></dt><dd>The site returned a robots.txt file.</dd>
+          <dt><strong>Names / mentions</strong></dt><dd>The file contains the user-agent string anywhere (case-sensitive substring match).</dd>
+          <dt><strong>Blocked</strong></dt><dd>The file names the bot and the parser says it may not fetch <code>/</code>.</dd>
+          <dt><strong>Permitted</strong></dt><dd>The file names the bot and the parser says it may fetch <code>/</code>. That includes files that name a bot only to shut it out of some paths.</dd>
+          <dt><strong>Tranche</strong></dt><dd>Popularity band by Tranco rank, labelled as in the paper: [1,100) is ranks 1–99, [100,1K) ranks 100–999, [1K,10K), [10K,100K), and [100K,1M), which also holds rank 1,000,000.</dd>
+        </dl>
+      </div>
+      <div>
+        <pre><code><span class="muted"># an illustration, not a real site</span>
+User-agent: GPTBot
+Disallow: /              <span class="muted">→ GPTBot: blocked</span>
+
+User-agent: CCBot
+Disallow: /drafts/       <span class="muted">→ CCBot: permitted (/ is allowed)</span>
+
+User-agent: *
+Disallow: /              <span class="muted">→ not counted: no AI bot is named,</span>
+                         <span class="muted">  so the other 54 strings are "not named"</span></code></pre>
+        <p class="small muted">A file that shuts out every crawler with <code>User-agent: *</code> but names no AI bot counts as naming none of them. The study measures explicit statements about AI bots, not everything a robots.txt implies for them.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="user-agents" aria-labelledby="ua-h">
+    <div class="section-head"><h2 id="ua-h">The 56 user-agent strings</h2><span class="small muted" id="ua-note"></span></div>
+    <p class="muted prose">Paper Table 7 lists the bots. The scan searched for 56 strings: each bot's main token plus variants (for example <code>Anthropic-ai</code> as well as <code>anthropic-ai</code>), and two strings that are concatenation errors in the original list and can never match.</p>
+    <div class="table-scroll" id="ua-table" style="max-height:640px"></div>
+    <details class="more"><summary>Show Table 7 as printed in the paper</summary>
+      <img class="published-img" src="assets/img/paper-table-7.png" alt="Table 7 as printed in the paper: the AI user agents and what they do" loading="lazy" width="1400" height="1627">
+    </details>
+  </section>
+
+  <section id="validation" aria-labelledby="validation-h">
+    <div class="section-head"><h2 id="validation-h">Reproduction check</h2><span id="validation-badge"></span></div>
+    <p class="muted prose" id="validation-lede"></p>
+    <div class="controls" id="validation-controls"></div>
+    <div class="table-scroll" id="validation-table" style="max-height:560px"></div>
+  </section>
+
+  <section id="caveats" aria-labelledby="caveats-h">
+    <h2 id="caveats-h">Caveats</h2>
+    <div class="prose">
+      <h3 id="substring">Substring matching inflates some counts</h3>
+      <p>A file "names" a string when the string occurs anywhere in it. Several strings are contained in longer ones, so a file that names only the longer string is also counted for the shorter one, and the parser then judges the shorter one against rules that were written for the other bot. The clearest case is Applebot, which is counted for every file that names Applebot-Extended.</p>
+      <div class="table-wrap" id="substring-table"></div>
+      <p class="small muted">"With the longer string" counts files that contain both; substring matching cannot tell whether they name the shorter string separately.</p>
+
+      <h3>Matching was case-sensitive</h3>
+      <p>The search looked for each string exactly as written, so a file that writes <code>gptbot</code> or <code>GPTBOT</code> was recorded as not naming GPTBot. RFC 9309, which standardised robots.txt in 2022, says crawlers must match user-agent lines against their product token case-insensitively, so such lines do apply to the bot. Counts of naming, blocking and permitting are therefore lower bounds. The case variants among the 56 strings (such as <code>Anthropic-ai</code>) catch only some of these spellings.</p>
+
+      <h3>Only the front page was tested</h3>
+      <p>Blocked and permitted describe access to <code>/</code> alone. A bot that is permitted may still be shut out of large parts of a site.</p>
+
+      <h3>Rules for all crawlers are not counted</h3>
+      <p>Lines under <code>User-agent: *</code> apply to AI bots that are not named elsewhere in the file, but the study counts only explicit mentions. "Names no AI bot" does not mean "allows AI bots".</p>
+
+      <h3>Redirects move the file</h3>
+      <p>The robots.txt was read wherever the visit ended, after redirects. For <span id="other-site-n">about 11%</span> of retrieved files that was another site (twitter.com → x.com, for example). The scan recorded that file for the listed domain.</p>
+
+      <h3>The paper's figures stop at rank 843,000</h3>
+      <p>The original code set the last bin edge of Figures 1 and 2 at the number of retrieved files (843,089) rather than at 1,000,000, so the published figures leave out the retrieved files ranked above 843,000 (Figure 1) and 840,000 (Figure 2). The <a href="figures.html?range=full">figures page</a> can show the full range.</p>
+
+      <h3>Other notes</h3>
+      <ul>
+        <li>Two of the 56 strings, <code>YouBotAmazonbot</code> and <code>YouBotApplebot-Extended</code>, join two names together (a missing comma in the original list) and never match.</li>
+        <li>The Tranco list ID is inferred: the list file was saved four hours after list 93JZ2 was published.</li>
+        <li>Each scan took weeks, so each is a snapshot spread over that window, not a single moment.</li>
+        <li>Tranco ranks domains, not organisations: one company's many domains (Google's country sites, for example) each appear separately and often share one robots.txt.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="reproduce" aria-labelledby="reproduce-h">
+    <h2 id="reproduce-h">Reproduce it</h2>
+    <div class="prose">
+      <p>Everything on this site is rebuilt from the raw scan output and the Tranco list with one command. Get both from Zenodo, put them where <code>config/waves.json</code> expects them (gzipped copies work), then:</p>
+      <pre><code>git clone <span id="repo-url">https://github.com/nathanReitinger/robots-txt-ai-study</span>
+cd robots-txt-ai-study
+python -m venv .venv &amp;&amp; source .venv/bin/activate
+pip install -r requirements.txt
+make all     # tidy data, checks, paper figures and tables, findings, site data
+make check   # compare with every number printed in the paper
+make serve   # preview the site at http://127.0.0.1:8000</code></pre>
+      <p><code>make all</code> takes about a minute for the 2024 scan on a laptop. It stops with an error if a data check fails or if a recomputed number no longer matches the paper.</p>
+    </div>
+  </section>
+</main>
+</body>
+</html>
