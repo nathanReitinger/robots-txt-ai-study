@@ -449,14 +449,14 @@ function buildHeader() {
 async function buildFooter() {
   const site = await loadSite().catch(() => null);
   const repo = site && site.github_repo ? `https://github.com/${site.github_repo}` : null;
-  const doi = site ? site.zenodo.concept_doi : "10.5281/zenodo.24837355";
+  const record = site ? site.zenodo.record : "https://zenodo.org/records/24838189";
   const footer = el("footer", { class: "site-footer" },
     el("div", { class: "footer-inner" },
       el("div", {},
         el("h4", { text: "Cite" }),
         el("p", {}, "Reitinger, N. ", el("em", { text: "robots.txt" }),
           ". Northwestern Journal of Technology and Intellectual Property. Data: ",
-          el("a", { href: `https://doi.org/${doi}`, text: `doi:${doi}` }), "."),
+          el("a", { href: record, text: record.replace("https://", "") }), "."),
         el("p", { class: "small" }, "Data © the author, released under ",
           el("a", { href: "https://creativecommons.org/licenses/by/4.0/", text: "CC BY 4.0" }),
           ". Code under the MIT license. Charts drawn with ",
@@ -469,7 +469,7 @@ async function buildFooter() {
       el("div", {},
         el("h4", { text: "Elsewhere" }),
         el("ul", {},
-          el("li", {}, el("a", { href: site ? site.zenodo.record : "https://zenodo.org/records/24838189", text: "Zenodo record" })),
+          el("li", {}, el("a", { href: record, text: "Zenodo record" })),
           repo ? el("li", {}, el("a", { href: repo, text: "GitHub repository" })) : null,
           el("li", {}, el("a", { href: "methods.html#validation", text: "Reproduction check" })),
           site ? el("li", { class: "small muted", text: `Built ${site.built_utc.slice(0, 10)}` }) : null))));

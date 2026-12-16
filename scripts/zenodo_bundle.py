@@ -1,4 +1,4 @@
-"""Assemble the files for a new version of the Zenodo deposit.
+"""Assemble the files to add to the Zenodo record the article cites.
 
 Zenodo records hold a flat list of files (no folders). The bundle has two parts:
 
@@ -20,9 +20,11 @@ Usage:
   python scripts/zenodo_bundle.py --skip-raw    # everything except the raw inputs (fast)
   python scripts/zenodo_bundle.py --force       # recompress raw inputs even if cached
 
-Then, on Zenodo: open the record -> "New version" -> upload every file in
-zenodo_upload/files/ -> replace the description with description.html -> publish. The concept DOI
-(10.5281/zenodo.24837355) always resolves to the newest version.
+Then, on Zenodo: open https://zenodo.org/records/24838189 -> Edit -> Files: "Edit published
+files" -> remove the placeholder readme.md -> upload every file in zenodo_upload/files/ ->
+replace the description with description.html -> Publish. The link and DOI stay the same.
+Zenodo allows this within 30 days of publication (the record was published 4 December
+2026). A "New version" would get a new link instead, so do not use it.
 """
 from __future__ import annotations
 
@@ -206,7 +208,7 @@ def readme(site: dict, files: list[tuple[str, int, str]], missing_raw: list[tupl
         f"{art['author']}, \"{art['title']}\", {art['venue']}.",
         "",
         f"Dataset: {art['author'].split()[-1]}, {art['author'].split()[0][0]}. ({dt.date.today().year}). "
-        f"{art['title']} [Data set]. Zenodo. https://doi.org/{zen['concept_doi']}",
+        f"{art['title']} [Data set]. Zenodo. https://doi.org/{zen['doi']}",
         "",
         "Domain ranks come from the Tranco list (https://tranco-list.eu/); please also cite "
         "Le Pochat et al., \"Tranco: A Research-Oriented Top Sites Ranking Hardened Against "
@@ -305,8 +307,10 @@ def main():
         print(f"  {human((out / n).stat().st_size):>10}  {n}")
     if missing_raw:
         print("\nnot included: " + "; ".join(f"{m} ({why})" for m, why in missing_raw))
-    print(f"\nNext: Zenodo record -> New version -> upload every file in {out}\n"
-          f"      -> open {base / 'description.html'} in a browser, copy it, paste it as the description -> Publish.")
+    print(f"\nNext: {site['zenodo']['record']} -> Edit -> Files: Edit published files\n"
+          f"      -> remove the placeholder readme.md -> upload every file in {out}\n"
+          f"      -> open {base / 'description.html'} in a browser, copy it, paste it as the description -> Publish.\n"
+          f"      Same record, same link and DOI. Do not use New version (it gets a new link).")
 
 
 if __name__ == "__main__":

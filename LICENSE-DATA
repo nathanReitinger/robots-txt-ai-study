@@ -1,13 +1,13 @@
 The data in this repository is licensed under the Creative Commons Attribution 4.0
-International License (CC BY 4.0), the same license as the Zenodo deposit
-(https://doi.org/10.5281/zenodo.24837355).
+International License (CC BY 4.0), the same license as the Zenodo record the
+article cites (https://zenodo.org/records/24838189).
 
   Legal code: https://creativecommons.org/licenses/by/4.0/legalcode
   Summary:    https://creativecommons.org/licenses/by/4.0/
 
 This covers:
   data/                 tidy data and derived tables for each scan
-  config/               the user-agent list, wave metadata and published values
+  config/               the user-agent list, scan metadata and published values
   docs/data/            the JSON files the website reads
   docs/assets/img/      images of the article's figures and tables
 
@@ -18,7 +18,7 @@ credit. Please cite the article and the dataset:
   Intellectual Property.
 
   Reitinger, N. (2026). robots.txt [Data set]. Zenodo.
-  https://doi.org/10.5281/zenodo.24837355
+  https://doi.org/10.5281/zenodo.24838189
 
 Domain ranks come from the Tranco list (https://tranco-list.eu/). If you use the
 ranks, please also cite: Victor Le Pochat, Tom Van Goethem, Samaneh

@@ -27,22 +27,21 @@ async function main() {
   $("#cite-text").append(
     `${apa} (${year}). `,
     el("em", { text: site.article.title }), " [Data set]. Zenodo. ",
-    el("a", { href: `https://doi.org/${z.concept_doi}`, text: `https://doi.org/${z.concept_doi}` }),
+    el("a", { href: `https://doi.org/${z.doi}`, text: `https://doi.org/${z.doi}` }),
     el("br"), el("span", { class: "muted" }, "Article: ", `${site.article.author}, `, el("cite", { text: site.article.title }), `, ${site.article.venue}.`));
   const bib = `@dataset{reitinger_robotstxt_data,
   author    = {Reitinger, Nathan},
   title     = {${site.article.title}},
   publisher = {Zenodo},
   year      = {${year}},
-  doi       = {${z.concept_doi}},
-  url       = {https://doi.org/${z.concept_doi}}
+  doi       = {${z.doi}},
+  url       = {${z.record}}
 }`;
   $("#bibtex").textContent = bib;
   $("#copy-bib").replaceWith(copyButton(() => bib, "Copy BibTeX"));
   $("#zenodo-meta").append(...[
     el("dt", { text: "Record" }), el("dd", {}, el("a", { href: z.record, text: z.record.replace("https://", "") })),
-    el("dt", { text: "Concept DOI" }), el("dd", {}, el("a", { href: `https://doi.org/${z.concept_doi}`, text: z.concept_doi }), el("span", { class: "muted", text: " (all versions)" })),
-    el("dt", { text: "Version DOI" }), el("dd", {}, el("a", { href: `https://doi.org/${z.doi}`, text: z.doi })),
+    el("dt", { text: "DOI" }), el("dd", {}, el("a", { href: `https://doi.org/${z.doi}`, text: z.doi })),
     el("dt", { text: "License" }), el("dd", {}, el("a", { href: "https://creativecommons.org/licenses/by/4.0/", text: "CC BY 4.0" })),
     site.github_repo ? el("dt", { text: "Code" }) : null,
     site.github_repo ? el("dd", {}, el("a", { href: `https://github.com/${site.github_repo}`, text: `github.com/${site.github_repo}` })) : null,

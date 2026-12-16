@@ -35,9 +35,10 @@ SITE_CONFIG = {
         "author": "Nathan Reitinger",
         "venue": "Northwestern Journal of Technology and Intellectual Property",
     },
+    # The Zenodo record the article cites. Files go into this record (Edit -> Edit
+    # published files), never into a new version, so the article's link stays right.
     "zenodo": {"record": "https://zenodo.org/records/24838189",
-               "doi": "10.5281/zenodo.24838189",
-               "concept_doi": "10.5281/zenodo.24837355"},
+               "doi": "10.5281/zenodo.24838189"},
     # GitHub repository (owner/name); used for the footer, Data and Methods links.
     "github_repo": "nathanReitinger/robots-txt-ai-study",
 }

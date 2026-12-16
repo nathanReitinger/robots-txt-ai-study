@@ -7,11 +7,10 @@
   },
   "zenodo": {
     "record": "https://zenodo.org/records/24838189",
-    "doi": "10.5281/zenodo.24838189",
-    "concept_doi": "10.5281/zenodo.24837355"
+    "doi": "10.5281/zenodo.24838189"
   },
   "github_repo": "nathanReitinger/robots-txt-ai-study",
-  "built_utc": "2026-12-16T21:15:38+00:00",
+  "built_utc": "2026-12-16T21:29:39+00:00",
   "waves": [
     {
       "id": "2024",

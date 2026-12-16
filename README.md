@@ -14,8 +14,9 @@ to 1,000,000.
   redrawn from the raw data, a look-up for any of the million sites, a browser for the
   sites that name a bot, a profile of each bot, findings beyond the article, and
   every file for download.
-- **Archive:** [Zenodo, doi:10.5281/zenodo.24837355](https://doi.org/10.5281/zenodo.24837355)
-  (all versions; the raw scan output is there).
+- **Archive:** [zenodo.org/records/24838189](https://zenodo.org/records/24838189)
+  (doi:10.5281/zenodo.24838189), the record the article cites. The raw scan output is
+  there.
 
 ## What is in this repository
 
@@ -81,20 +82,28 @@ changing the data or the pipeline, run `make derived` and commit `docs/data/`.
 The website needs no build step and no server: any static host works, as long as
 `data/` and `config/` are served under `download/` next to the pages.
 
-## Archiving a new version on Zenodo
+## Adding the files to the Zenodo record
+
+The article cites <https://zenodo.org/records/24838189>, so the files go into that record, not into a
+new version: a new version would get a new link and DOI.
 
 ```bash
 make zenodo                  # writes zenodo_upload/ (git-ignored)
 make zenodo ARGS=--skip-raw  # quick test without the raw files
 ```
 
-This gzips the raw scan output and Tranco list of each scan, zips the tidy data and
-the code, and writes a `README.md`, a codebook and `SHA256SUMS.txt`, all in
-`zenodo_upload/files/`. On Zenodo, open the record, choose **New version**, upload
-every file in `files/`, replace the description with `zenodo_upload/description.html`
-(open it in a browser and copy it; Zenodo's description box takes rich text), and
-publish. The concept DOI above always resolves to
-the newest version.
+This gzips the raw scan output and the Tranco list, zips the tidy data and the code,
+and writes a `README.md`, a codebook and `SHA256SUMS.txt`, all in
+`zenodo_upload/files/`. On Zenodo, open the record and choose **Edit**. Under
+**Files**, choose **Edit published files**, remove the placeholder `readme.md`, and
+upload every file in `files/`. Replace the description with
+`zenodo_upload/description.html` (open it in a browser and copy it; Zenodo's
+description box takes rich text), then publish. The link and DOI stay the same.
+
+Zenodo allows changing a published record's files only within 30 days of publication
+(this record was published on 4 December 2026), and the edit must be published within
+45 days. After that, file changes need a new version; the article's link keeps working
+and shows a notice that a newer version exists.
 
 ## Citation
 
@@ -102,7 +111,7 @@ the newest version.
 > Intellectual Property*.
 
 > Reitinger, N. (2026). *robots.txt* [Data set]. Zenodo.
-> https://doi.org/10.5281/zenodo.24837355
+> https://doi.org/10.5281/zenodo.24838189
 
 [`CITATION.cff`](CITATION.cff) has both in machine-readable form. Domain ranks come
 from the [Tranco list](https://tranco-list.eu/); please also cite Le Pochat et al.,
