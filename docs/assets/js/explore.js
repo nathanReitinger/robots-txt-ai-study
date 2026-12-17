@@ -1,16 +1,14 @@
 import {
   initPage, loadSite, loadUA, fetchJSON, fetchGz, el, $, getWave, setWave, waveOptions, availableWaves,
   segmented, chartCard, registerRender, renderChart, css, fmtInt, fmtPct, showError, chip, debounce,
-  downloadText, toCSV, fnv1a, domainCandidates, esc, swatch,
+  downloadText, toCSV, domainCandidates, esc, swatch, attachSuggest, shardOf, TRANCHES, trancheOf,
 } from "./core.js";
+import { barcode, drillContext, openSite } from "./drill.js";
 
 initPage();
 
-const TRANCHES = ["[1,100)", "[100,1K)", "[1K,10K)", "[10K,100K)", "[100K,1M)"];
-const trancheOf = (r) => (r < 100 ? TRANCHES[0] : r < 1000 ? TRANCHES[1] : r < 10000 ? TRANCHES[2] : r < 100000 ? TRANCHES[3] : TRANCHES[4]);
 // robots.txt URL codes used in the lookup shards (see pipeline/site_data.py)
 const URL_TPL = { 1: (d) => `https://www.${d}/robots.txt`, 2: (d) => `https://${d}/robots.txt`, 3: (d) => `http://www.${d}/robots.txt`, 4: (d) => `http://${d}/robots.txt` };
-const shardOf = (d) => (fnv1a(d) >>> 24).toString(16).padStart(2, "0");
 const EXAMPLES = ["nytimes.com", "reddit.com", "medium.com", "github.com", "bbc.co.uk", "google.com"];
 const PAGE = 50;
 const CHIP_LIMIT = 8;
@@ -24,6 +22,7 @@ function updateParam(k, v) {
 
 async function main() {
   const [site, ua] = await Promise.all([loadSite(), loadUA()]);
+  const bc = await drillContext(getWave(site));
   const params = new URLSearchParams(location.search);
   const waves = availableWaves(site);
   const state = {
@@ -80,6 +79,10 @@ async function main() {
           el("a", { href: `https://web.archive.org/web/${wv.wayback_timestamp || "2024"}/${url}`, rel: "noopener nofollow", target: "_blank", text: "archived copy from around the scan" })]
         : "None retrieved: the site returned no robots.txt file when it was visited."),
     ];
+    if (retrieved && (b.length || p.length)) {
+      rows.push(el("dt", { text: "At a glance" }), el("dd", {}, barcode(b, p, bc, { cell: 6, h: 22 }),
+        el("div", { class: "small muted", style: { marginTop: "4px" }, text: "One cell per AI bot, most-blocked on the left: tall = blocked, short = permitted." })));
+    }
     if (retrieved) {
       rows.push(
         el("dt", {}, el("i", { class: "key blocked", style: { marginRight: "6px" } }), "Blocks"),
@@ -94,6 +97,8 @@ async function main() {
     return el("div", { class: "result-card" },
       el("div", { class: "r-head" }, el("span", { class: "r-domain", text: found.domain }), badge),
       el("dl", {}, rows),
+      b.length ? el("button", { class: "btn small", type: "button", style: { marginTop: "12px" }, text: "Which other sites use exactly this blocklist?",
+        onclick: () => openSite({ wave: w, rank }) }) : null,
       notes.length ? el("ul", { class: "footnotes", style: { marginTop: "12px" } }, notes.map((n) => el("li", { text: n }))) : null);
   }
 
@@ -116,6 +121,7 @@ async function main() {
     }
   }
   $("#lookup-form").addEventListener("submit", (e) => { e.preventDefault(); lookup(input.value); });
+  attachSuggest(input, { wave: state.wave, onPick: (d) => lookup(d) });
 
   /* ================================================= browse */
   const ctl = $("#browse-controls");
@@ -176,12 +182,13 @@ async function main() {
     const slice = current.slice(state.page * PAGE, state.page * PAGE + PAGE);
     $("#browse-count").textContent = `${fmtInt(current.length)} of ${fmtInt(data.rows.length)} sites`;
     const table = el("table", {},
-      el("thead", {}, el("tr", {}, el("th", { class: "n", text: "Rank" }), el("th", { text: "Domain" }),
+      el("thead", {}, el("tr", {}, el("th", { class: "n", text: "Rank" }), el("th", { text: "Domain" }), el("th", { text: "Rules", title: "One cell per AI bot, most-blocked on the left: tall = blocked, short = permitted" }),
         el("th", {}, el("i", { class: "key blocked", style: { marginRight: "6px" } }), "Blocks"),
         el("th", {}, el("i", { class: "key permitted", style: { marginRight: "6px" } }), "Permits"))),
       el("tbody", {}, slice.map((r) => el("tr", {},
         el("td", { class: "n", text: fmtInt(r[0]) }),
         el("td", {}, el("a", { href: `?q=${encodeURIComponent(r[1])}#lookup`, "data-lookup": r[1], text: r[1] })),
+        el("td", {}, barcode(r[2], r[3], bc, { cell: 3, h: 12 })),
         el("td", {}, r[2].length ? chips(r[2], "blocked", CHIP_LIMIT) : el("span", { class: "muted", text: "–" })),
         el("td", {}, r[3].length ? chips(r[3], "permitted", CHIP_LIMIT) : el("span", { class: "muted", text: "–" }))))));
     $("#browse-table").replaceChildren(slice.length ? table : el("p", { class: "muted", style: { padding: "14px" }, text: "No site matches these filters." }));
@@ -258,7 +265,7 @@ async function main() {
         return el("div", { style: { display: "grid", gridTemplateColumns: "minmax(120px, 34%) 1fr 52px", gap: "8px", alignItems: "center", fontSize: "0.88rem" } },
           el("span", { class: "ua", text: ua.order[j] }),
           el("span", { style: { background: "var(--grid)", borderRadius: "999px", height: "8px", overflow: "hidden" } },
-            el("span", { style: { display: "block", height: "100%", width: `${(100 * share).toFixed(1)}%`, background: "var(--blocked-fill)", boxShadow: "inset 0 0 0 1px var(--blocked)", borderRadius: "0 4px 4px 0" } })),
+            el("span", { style: { display: "block", height: "100%", width: `${(100 * share).toFixed(1)}%`, background: "var(--blocked)", borderRadius: "0 4px 4px 0" } })),
           el("span", { class: "num", style: { textAlign: "right" }, text: fmtPct(share, 0) }));
       })) : el("p", { class: "muted", text: "No site blocks this bot." }));
 

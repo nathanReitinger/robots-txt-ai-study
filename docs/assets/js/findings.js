@@ -1,7 +1,8 @@
 import {
   initPage, loadSite, loadUA, fetchJSON, el, $, getWave, setWave, waveOptions, segmented, chartCard,
-  registerRender, renderChart, css, fmtInt, fmtPct, fmtCompact, showError, esc, swatch, chip,
+  registerRender, renderChart, css, fmtInt, fmtPct, fmtCompact, showError, esc, swatch, chip, currentTheme,
 } from "./core.js";
+import { galaxy } from "./viz.js";
 
 initPage();
 
@@ -26,10 +27,12 @@ async function main() {
     note.textContent = `${w.label} · ${fmtInt(w.summary.robots_retrieved)} robots.txt files`;
     const [fd, ov] = await Promise.all([fetchJSON(`data/${wave}/findings.json`), fetchJSON(`data/${wave}/overview.json`)]);
     const S = (id, ...kids) => el("section", { id, "aria-labelledby": `${id}-h` }, ...kids);
+    const galaxyHost = el("div", {}, el("div", { class: "loading", text: "Loading…" }));
     $("#sections").replaceChildren(
       S("user-agents", sectionHead("user-agents", "Every bot, blocked and permitted", "A few names draw most of the blocking. Training crawlers lead; general-purpose crawlers such as Applebot and facebookexternalhit are more often permitted."), userAgents(fd)),
       S("operators", sectionHead("operators", "By company", "Sites that block or permit at least one of a company's user agents."), operators(fd)),
       S("blocklists", sectionHead("blocklists", "How long are the lists?", null), listSizes(fd)),
+      S("galaxy", sectionHead("galaxy", "Every blocking site, one dot each", `Each of the ${fmtInt(fd.blocklist_size.sites)} sites that block an AI bot, placed by its rank and the length of its list. A dense run along a row can be one list shared by many sites; hover a dot to light up every site that blocks exactly the same bots.`), galaxyHost),
       S("templates", sectionHead("templates", "Copied lists", null), templates(fd)),
       S("spike", sectionHead("spike", fd.spike && fd.spike.found ? `The spike near rank ${Math.round(fd.spike.template.peak_bin_start / 10000) * 10}K` : "Is there a rank spike?", null), spike(fd)),
       S("popularity", sectionHead("popularity", "Popular sites block every bot more often", null), popularity(fd)),
@@ -37,6 +40,7 @@ async function main() {
       S("tld", sectionHead("tld", "Blocking by top-level domain", null), tld(fd)),
       S("co-blocking", sectionHead("co-blocking", "Which bots are blocked together", null), coBlocking(fd)),
       S("serving", sectionHead("serving", "Where the robots.txt files came from", null), serving(fd, ov)));
+    galaxy(galaxyHost, { wave }).catch((e) => showError(galaxyHost, e));
     if (location.hash) document.querySelector(location.hash)?.scrollIntoView();
   }
 
@@ -210,10 +214,10 @@ async function main() {
         el("tbody", {}, T.map((r) => el("tr", {},
           el("td", { class: "bar n" }, el("span", { class: "barfill", style: { width: `${(64 * r.sites) / max}px`, background: dot } }), fmtInt(r.sites)),
           el("td", { class: "ex" }, r.examples.slice(0, 3).flatMap((d, i) => [i ? ", " : "", lookupLink(d)])),
-          el("td", { style: { whiteSpace: "nowrap" }, text: `.${r.top_tld} ${fmtPct(r.top_tld_share, 0)}` }),
+          el("td", { style: { whiteSpace: "nowrap" }, text: `.${r.top_tld} ${fmtPct(r.top_tld_share, 1)}` }),
           el("td", { class: "n", text: String(r.n_user_agents) }),
           ...cols.map((c) => el("td", { class: "dot", title: r.user_agents.includes(c) ? `${c}: ${status}` : null },
-            r.user_agents.includes(c) ? el("i", { style: { background: dot } }) : null)))))));
+            r.user_agents.includes(c) ? el("i", { style: kind === "blocked" ? { background: dot } : { background: "transparent", boxShadow: `inset 0 0 0 1.5px ${dot}` } }) : null)))))));
     };
     segmented(segK, [{ value: "blocked", label: "Blocklists" }, { value: "permitted", label: "Permit lists" }], kind, (v) => { kind = v; draw(); }, { label: "List" });
     draw();
@@ -241,20 +245,20 @@ async function main() {
       xAxis: { title: { text: "Tranco rank" }, labels: { formatter() { return fmtCompact(this.value); } } },
       yAxis: { min: 0, title: { text: "Share of retrieved files" }, labels: { format: "{value}%" }, reversedStacks: false },
       legend: { enabled: true, align: "left", verticalAlign: "top", margin: 4 },
-      plotOptions: { column: { stacking: "normal", pointPadding: 0.1, groupPadding: 0, borderWidth: 0, borderRadius: 0, maxPointWidth: 40 } },
+      plotOptions: { column: { stacking: "normal", pointPadding: 0.1, groupPadding: 0, borderRadius: 0, maxPointWidth: 40 } },
       tooltip: {
         shared: true,
         formatter() {
           const r = rows[this.points[0].point.index];
           return ttHead(`Ranks ${fmtInt(r[0] + 1)}–${fmtInt(r[0] + 1000)}`, `${fmtInt(r[1])} files retrieved`) +
-            ttRow(css("--blocked"), "Other blocking sites", fmtInt(r[2] - r[3])) +
-            ttRow(css("--id-1"), "Using the spike's list", fmtInt(r[3])) +
+            ttRow(css("--blocked"), "Using the spike's list", fmtInt(r[3])) +
+            ttRow(css("--permitted"), "Other blocking sites", fmtInt(r[2] - r[3])) +
             ttRow(null, "Block ≥1 bot", fmtPct(r[2] / r[1]));
         },
       },
       series: [
-        { name: "Other sites blocking ≥1 bot", color: css("--blocked"), data: rows.map((r) => [r[0] + 500, r[1] ? (100 * (r[2] - r[3])) / r[1] : null]) },
-        { name: "Sites using the spike's exact list", color: css("--id-1"), data: rows.map((r) => [r[0] + 500, r[1] ? (100 * r[3]) / r[1] : null]) },
+        { name: "Sites using the spike's exact list", color: css("--blocked"), data: rows.map((r) => [r[0] + 500, r[1] ? (100 * r[3]) / r[1] : null]) },
+        { name: "Other sites blocking ≥1 bot", color: css("--permitted"), data: rows.map((r) => [r[0] + 500, r[1] ? (100 * (r[2] - r[3])) / r[1] : null]) },
       ],
     }));
     card.setData({
@@ -293,14 +297,14 @@ async function main() {
             return ttHead(r.user_agent, r.operator) +
               ttRow(css("--blocked"), "Top 10,000", fmtPct(r.block_rate_top10k, 2)) +
               ttRow(css("--ink-3"), "10K–100K", fmtPct(r.block_rate_10k_100k, 2)) +
-              ttRow(css("--context"), "100K–1M", fmtPct(r.block_rate_100k_1m, 2)) +
+              ttRow(css("--permitted"), "100K–1M", fmtPct(r.block_rate_100k_1m, 2)) +
               `<div class="tt-sub" style="margin-top:4px">${r.popularity_ratio ? `${r.popularity_ratio.toFixed(1)}× more common at the top` : ""}</div>`;
           },
         },
         series: [
-          { type: "line", name: "gap", data: conn, color: css("--axis"), lineWidth: 2, enableMouseTracking: false, showInLegend: false, marker: { enabled: false } },
-          { type: "scatter", name: "Ranks 100K–1M", color: css("--context"), data: rows.map((r, i) => [i, 100 * r.block_rate_100k_1m]), marker: { radius: 6, lineColor: css("--surface"), lineWidth: 2 } },
-          { type: "scatter", name: "Top 10,000", color: css("--blocked"), data: rows.map((r, i) => [i, 100 * r.block_rate_top10k]), marker: { radius: 6, lineColor: css("--surface"), lineWidth: 2 } },
+          { type: "line", name: "gap", data: conn, color: css("--axis"), lineWidth: 1.25, enableMouseTracking: false, showInLegend: false, marker: { enabled: false } },
+          { type: "scatter", name: "Ranks 100K–1M", color: css("--permitted"), data: rows.map((r, i) => [i, 100 * r.block_rate_100k_1m]), marker: { radius: 5.5 } },
+          { type: "scatter", name: "Top 10,000", color: css("--blocked"), data: rows.map((r, i) => [i, 100 * r.block_rate_top10k]), marker: { radius: 5.5 } },
         ],
       });
     });
@@ -401,18 +405,21 @@ async function main() {
   function coBlocking(fd) {
     const cb = fd.co_blocking;
     const n = cb.user_agents.length;
+    const heatWord = el("span");
     const card = chartCard({
       id: "co-chart", title: "Of the sites that block the row's bot, the share that also block the column's bot",
-      subtitle: `The ${n} most-blocked strings. Stronger color = more often blocked together.`, height: 560,
+      subtitle: el("span", {}, `The ${n} most-blocked strings. `, heatWord, " = more often blocked together."), height: 560,
     });
     registerRender("co-chart", () => {
+      // high shares are drawn in ink: dark on the light theme, bright on the dark one
+      heatWord.textContent = currentTheme() === "dark" ? "Brighter" : "Darker";
       const data = [];
       for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) data.push([j, i, i === j ? null : +(100 * cb.p_col_given_row[i][j]).toFixed(1)]);
       renderChart(card.setPanes([{ key: "co" }])[0], {
         chart: { type: "heatmap", marginTop: 110, plotBorderWidth: 0 },
         xAxis: { categories: cb.user_agents, opposite: true, labels: { ...monoLabels(), rotation: -50 }, lineWidth: 0, tickLength: 0 },
         yAxis: { categories: cb.user_agents, reversed: true, title: { text: null }, labels: monoLabels(), gridLineWidth: 0 },
-        colorAxis: { min: 0, max: 100, stops: [[0, css("--blocked-wash")], [0.6, css("--blocked")], [1, css("--blocked-ink")]], labels: { format: "{value}%", style: { color: css("--ink-2"), fontSize: "11.5px" } } },
+        colorAxis: { min: 0, max: 100, stops: [[0, css("--heat-0")], [1, css("--blocked")]], labels: { format: "{value}%", style: { color: css("--ink-2"), fontSize: "11.5px" } } },
         legend: { enabled: true, align: "right", layout: "vertical", verticalAlign: "middle", symbolHeight: 280, title: { text: null } },
         tooltip: {
           formatter() {

@@ -33,7 +33,31 @@
   <div class="controls" id="wave-controls" aria-label="Dataset"></div>
   <div class="kpis" id="kpis"></div>
 
-  <div id="tranche-chart"></div>
+  <section aria-labelledby="figs-h">
+    <div class="section-head">
+      <div>
+        <h2 id="figs-h">The paper's figures, rebuilt from the raw scan</h2>
+        <p class="section-intro">Click any point to open the sites behind it: which sites sit in that stretch of the ranking, and what each one's robots.txt says about every AI bot.</p>
+      </div>
+      <a href="figures.html">Tables and all 56 strings →</a>
+    </div>
+    <div id="fig1"></div>
+    <div id="fig2"></div>
+  </section>
+
+  <section aria-label="One million websites, one dot each">
+    <div id="dot-map"></div>
+  </section>
+
+  <section aria-labelledby="wall-h">
+    <div class="section-head">
+      <div>
+        <h2 id="wall-h">The 100 most popular websites</h2>
+        <p class="section-intro">What the robots.txt file of each of the top 100 sites on the Tranco list said about AI bots. Each tile's barcode has one cell per bot: tall bars are blocked, short bars permitted. Select a tile for the details.</p>
+      </div>
+    </div>
+    <div class="card"><div id="wall"><div class="loading">Loading…</div></div></div>
+  </section>
 
   <section aria-labelledby="findings-h">
     <div class="section-head">

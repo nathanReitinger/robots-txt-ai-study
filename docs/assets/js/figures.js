@@ -1,11 +1,9 @@
 import {
   initPage, loadSite, loadUA, fetchJSON, el, $, getWave, setWave, waveOptions, waveLabel, availableWaves,
-  segmented, chartCard, registerRender, renderChart, fmtInt, showError, sortableTable, downloadText, toCSV, debounce,
+  segmented, fmtInt, showError, sortableTable, downloadText, toCSV, debounce,
 } from "./core.js";
-import {
-  PAPER_HIGHLIGHT, Slots, fig1Values, fig1YMax, fig1Options, fig1Table,
-  fig2Values, fig2YMax, fig2Options, fig2Table, table1Element, table2Element,
-} from "./charts.js";
+import { table1Element, table2Element } from "./charts.js";
+import { figure1Card, figure2Card } from "./paperfigs.js";
 
 initPage();
 
@@ -22,7 +20,6 @@ async function main() {
   };
   const shown = () => (state.wave === "both" ? availableWaves(site).map((w) => w.id) : [state.wave]);
   const multi = () => shown().length > 1;
-  const pane = (w) => ({ key: w, label: multi() ? `${waveLabel(site, w)}${site.waves.find((x) => x.id === w).in_paper ? " · paper" : ""}` : null });
   const fileTag = () => shown().join("_vs_");
 
   if (site.validation) {
@@ -44,99 +41,14 @@ async function main() {
   };
   segmented(segWave, waveOptions(site, { allowBoth: true }), state.wave, (w) => { state.wave = w; setWave(w); drawAll(); }, { label: "Wave" });
 
-  /* ---------------------------------------------------------- Figure 1 */
-  const segSmooth = el("div");
-  const f1 = chartCard({
-    id: "figure-1",
-    title: "Figure 1. Share of sites that block or permit AI bots, by popularity",
-    subtitle: "Percent of retrieved robots.txt files in each bin of 1,000 Tranco ranks that block or permit at least one of the 56 AI user-agent strings, across all one million ranks.",
-    height: 400,
-    controls: el("div", { class: "chart-controls" }, el("div", { class: "control" }, el("span", { text: "Bins" }), segSmooth)),
-  });
+  /* ---------------------------------------------------------- Figures 1 and 2 */
+  // The same cards as on the home page: ink lines, direct labels, drill-down.
+  const f1 = figure1Card({ wave: shown()[0], height: 420 });
+  const f2 = figure2Card({ wave: shown()[0], height: 460 });
   $("#fig1").append(f1.card);
-  segmented(segSmooth, [
-    { value: 1, label: "Raw bins" },
-    { value: 11, label: "Rolling, 11 bins" },
-  ], state.smooth, (s) => { state.smooth = s; drawFig1(); }, { label: "Bins" });
-
-  async function drawFig1() {
-    const ws = shown();
-    const figs = await Promise.all(ws.map((w) => fetchJSON(`data/${w}/figure1.json`)));
-    const vals = figs.map((f) => fig1Values(f, { range: state.range, smooth: state.smooth }));
-    const yMax = ws.length > 1 ? fig1YMax(vals) : null;
-    const panes = f1.setPanes(ws.map(pane));
-    registerRender("fig1", () => panes.forEach((p, i) => renderChart(p, fig1Options(vals[i], { yMax }))));
-    f1.setData({ ...fig1Table(ws.map((w, i) => [w, vals[i]])), filename: `figure1_${fileTag()}.csv` });
-    const peakIdx = figs.findIndex((f) => f.spike_peak != null);
-    f1.capEl.replaceChildren(
-      "Bins are right-closed, (0, 1000], (1000, 2000], …, as in the original pandas code. Drag across the chart to zoom. ",
-      ...(peakIdx >= 0 ? [el("a", { href: `findings.html?wave=${ws[peakIdx]}#spike`, text: `What causes the spike near rank ${Math.round(figs[peakIdx].spike_peak / 10000) * 10}K${ws.length > 1 ? ` in ${ws[peakIdx]}` : ""}?` })] : []));
-  }
-
-  /* ---------------------------------------------------------- Figure 2 */
-  const slots = new Slots(5);
-  slots.set(PAPER_HIGHLIGHT);
-  const segStatus = el("div");
-  const picker = el("div", { class: "picker", "aria-label": "Highlighted bots" });
-  const f2 = chartCard({
-    id: "figure-2",
-    title: "Figure 2. Number of sites blocking each AI bot, by popularity",
-    subtitle: "Sites in each bin of 10,000 Tranco ranks whose robots.txt blocks the bot. The paper's five highlighted bots are in color; every other string is a gray line.",
-    height: 440,
-    controls: el("div", {},
-      el("div", { class: "chart-controls" }, el("div", { class: "control" }, el("span", { text: "Show sites that" }), segStatus)),
-      picker),
-  });
   $("#fig2").append(f2.card);
-  segmented(segStatus, [
-    { value: "b", label: "Block the bot" },
-    { value: "p", label: "Permit the bot" },
-  ], state.status, (s) => {
-    state.status = s;
-    f2.card.querySelector("h3").textContent = s === "b"
-      ? "Figure 2. Number of sites blocking each AI bot, by popularity"
-      : "Figure 2, variant. Number of sites permitting each AI bot, by popularity";
-    drawFig2();
-  }, { label: "Status" });
-
-  const totalsFor = async (w) => new Map((await fetchJSON(`data/${w}/tables.json`)).totals.map((r) => [r.user_agent, r]));
-
-  async function renderPicker() {
-    const colors = slots.colorMap();
-    const totals = await totalsFor(shown()[0]);
-    const key = state.status === "b" ? "blocked" : "permitted";
-    const sel = el("select", { "aria-label": "Add a bot to highlight" });
-    sel.append(el("option", { value: "", text: slots.full() ? "Five highlighted: remove one to add another" : "Highlight another bot…" }));
-    const rest = ua.order.filter((u) => !slots.has(u)).sort((a, b) => (totals.get(b)?.[key] || 0) - (totals.get(a)?.[key] || 0));
-    for (const u of rest) sel.append(el("option", { value: u, text: `${u} (${fmtInt(totals.get(u)?.[key] || 0)})` }));
-    sel.disabled = slots.full();
-    sel.addEventListener("change", () => { if (sel.value && slots.add(sel.value)) drawFig2(); });
-    picker.replaceChildren(
-      ...slots.entries().map(([u]) => el("span", { class: "pick" },
-        el("span", { class: "key", style: { background: colors.get(u) } }), u,
-        el("button", { type: "button", title: `Stop highlighting ${u}`, "aria-label": `Stop highlighting ${u}`, text: "×", onclick: () => { slots.remove(u); drawFig2(); } }))),
-      sel,
-      el("button", { class: "link-btn", type: "button", text: "Paper's five", onclick: () => { slots.set(PAPER_HIGHLIGHT); drawFig2(); } }),
-      el("span", { class: "small muted", text: "Tip: click any gray line to highlight it." }));
-  }
-
-  async function drawFig2() {
-    const ws = shown();
-    const figs = await Promise.all(ws.map((w) => fetchJSON(`data/${w}/figure2.json`)));
-    const vals = figs.map((f) => fig2Values(f, { range: state.range, status: state.status }));
-    const yMax = ws.length > 1 ? fig2YMax(vals) : null;
-    const panes = f2.setPanes(ws.map(pane));
-    const onPick = (u) => { if (slots.add(u)) drawFig2(); };
-    registerRender("fig2", () => {
-      renderPicker();
-      const hl = slots.colorMap();
-      panes.forEach((p, i) => renderChart(p, fig2Options(vals[i], { highlight: hl, yMax, onPick })));
-    });
-    f2.setData({ ...fig2Table(ws.map((w, i) => [w, vals[i]]), slots.entries().map(([u]) => u)),
-      filename: `figure2_${state.status === "b" ? "blocked" : "permitted"}_${fileTag()}.csv` });
-    f2.capEl.replaceChildren(
-      "The on-screen table lists the highlighted bots; the CSV has all 56 strings. Drag to zoom.");
-  }
+  const drawFig1 = () => f1.draw();
+  const drawFig2 = () => f2.draw();
 
   /* ---------------------------------------------------------- Table 1 */
   const validation = await fetchJSON("data/validation.json").catch(() => null);

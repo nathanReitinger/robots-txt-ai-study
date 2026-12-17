@@ -94,6 +94,72 @@ export async function loadUA() {
   const byName = new Map(u.rows.map((r) => [r.user_agent, r]));
   return { order: u.order, rows: u.rows, byName };
 }
+// Raw bytes of a file, gunzipped if it is gzipped.
+export function fetchBytes(url) {
+  const key = `bytes:${url}`;
+  if (!cache.has(key)) {
+    cache.set(key, (async () => {
+      const r = await fetch(url);
+      if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
+      const buf = new Uint8Array(await r.arrayBuffer());
+      if (buf[0] === 0x1f && buf[1] === 0x8b) {
+        return new Uint8Array(await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+      }
+      return buf;
+    })());
+  }
+  return cache.get(key);
+}
+
+/* ------------------------------------------------- per-rank data */
+// One byte per Tranco rank (index = rank - 1): 0 no robots.txt retrieved,
+// 1 names no AI bot, 2 names AI bots only to permit them, 2 + k blocks k of them.
+export const loadStatus = (wave) => fetchBytes(`data/${wave}/status.bin.gz`);
+export const blocksOf = (s) => (s > 2 ? s - 2 : 0);
+export function statusText(s, short = false) {
+  if (s === 0) return short ? "no robots.txt" : "no robots.txt retrieved";
+  if (s === 1) return "names no AI bot";
+  if (s === 2) return short ? "permits only" : "names AI bots only to permit them";
+  const k = s - 2;
+  return `blocks ${k} AI bot${k === 1 ? "" : "s"}`;
+}
+// Domains in rank order, 10,000 per file.
+export async function rankChunk(wave, rank) {
+  const k = Math.floor((rank - 1) / 10000);
+  return fetchGz(`data/ranks/${wave}/${String(k).padStart(2, "0")}.json.gz`);
+}
+export async function domainAt(wave, rank) {
+  const c = await rankChunk(wave, rank);
+  return c.d[rank - c.start];
+}
+// Every site whose robots.txt names an AI bot: rows [rank, domain, blocked, permitted]
+// (indexes into the user-agent order), sorted by rank.
+const explorerCache = new Map();
+export function loadExplorer(wave) {
+  if (!explorerCache.has(wave)) {
+    explorerCache.set(wave, fetchGz(`data/${wave}/explorer.json.gz`).then((x) => ({ rows: x.rows, byRank: new Map(x.rows.map((r) => [r[0], r])) })));
+  }
+  return explorerCache.get(wave);
+}
+// Rows with lo <= rank <= hi (rows sorted by rank).
+export function rowsInRange(rows, lo, hi) {
+  let a = 0, b = rows.length;
+  while (a < b) { const m = (a + b) >> 1; if (rows[m][0] < lo) a = m + 1; else b = m; }
+  const out = [];
+  for (let i = a; i < rows.length && rows[i][0] <= hi; i++) out.push(rows[i]);
+  return out;
+}
+// A domain's lookup entry: [rank, robots.txt URL (code or string), blocked, permitted].
+export const shardOf = (d) => (fnv1a(d) >>> 24).toString(16).padStart(2, "0");
+export async function lookupEntry(wave, domain) {
+  const shard = (await fetchGz(`data/lookup/${wave}/${shardOf(domain)}.json.gz`)).e;
+  return Object.prototype.hasOwnProperty.call(shard, domain) ? shard[domain] : null;
+}
+const URL_TPL = { 1: (d) => `https://www.${d}/robots.txt`, 2: (d) => `https://${d}/robots.txt`, 3: (d) => `http://www.${d}/robots.txt`, 4: (d) => `http://${d}/robots.txt` };
+export const robotsUrl = (domain, u) => (typeof u === "number" ? URL_TPL[u](domain) : u || null);
+export const waybackUrl = (url, ts = "20241201") => `https://web.archive.org/web/${ts}/${url}`;
+export const TRANCHES = ["[1,100)", "[100,1K)", "[1K,10K)", "[10K,100K)", "[100K,1M)"];
+export const trancheOf = (r) => (r < 100 ? TRANCHES[0] : r < 1000 ? TRANCHES[1] : r < 10000 ? TRANCHES[2] : r < 100000 ? TRANCHES[3] : TRANCHES[4]);
 
 /* ------------------------------------------------------------ waves */
 export function availableWaves(site) {
@@ -153,19 +219,78 @@ export function registerRender(key, fn) {
   fn();
   return fn;
 }
+// Theme changes re-run every registered render without animation ("quiet"), and
+// tell canvas visuals (onThemeChange) to repaint.
+let quiet = false;
+const themeListeners = new Set();
+export const onThemeChange = (fn) => { themeListeners.add(fn); return () => themeListeners.delete(fn); };
 function rerenderAll() {
-  for (const fn of charts.values()) {
-    try { fn(); } catch (e) { console.error(e); }
-  }
+  quiet = true;
+  try {
+    for (const fn of charts.values()) {
+      try { fn(); } catch (e) { console.error(e); }
+    }
+    for (const fn of themeListeners) {
+      try { fn(); } catch (e) { console.error(e); }
+    }
+  } finally { quiet = false; }
 }
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
   if (!localStorage.getItem("theme")) rerenderAll();
 });
 
-export const idColors = () => [1, 2, 3, 4, 5].map((i) => css(`--id-${i}`));
+/* ---------------------------------------------------- motion */
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+let printing = false;
+export const motionOK = () => !reducedMotion.matches && !printing;
+export const easeOut = (t) => 1 - Math.pow(1 - t, 3);
+const DRAW = { duration: 1400, easing: easeOut };   // first draw, when scrolled into view
+const REDRAW = { duration: 600, easing: easeOut };  // after a control changes the chart
+
+// Run fn once, the first time `node` is mostly on screen.
+const seen = new Map(); // a Map, not a WeakMap: the print hook below walks it
+const io = "IntersectionObserver" in window ? new IntersectionObserver((entries) => {
+  for (const e of entries) {
+    if (!e.isIntersecting) continue;
+    io.unobserve(e.target);
+    const fn = seen.get(e.target);
+    seen.delete(e.target);
+    if (fn) fn();
+  }
+}, { rootMargin: "0px 0px -8% 0px", threshold: 0.18 }) : null;
+export function whenVisible(node, fn) {
+  if (!io || !motionOK()) { fn(); return; }
+  seen.set(node, fn);
+  io.unobserve(node);
+  io.observe(node);
+}
+// Printing (or saving a PDF) before scrolling down: draw everything still waiting for
+// the reader to reach it, in its final state.
+addEventListener("beforeprint", () => {
+  printing = true;
+  for (const [node, fn] of [...seen]) {
+    if (io) io.unobserve(node);
+    seen.delete(node);
+    try { fn(); } catch (e) { console.error(e); }
+  }
+});
+addEventListener("afterprint", () => { printing = false; });
+
+// Count a number up from zero (hero and KPI values).
+export function countUp(node, to, format, { duration = 1100 } = {}) {
+  if (!motionOK()) { node.textContent = format(to); return; }
+  const t0 = performance.now();
+  const step = (now) => {
+    const t = Math.min(1, (now - t0) / duration);
+    node.textContent = format(to * easeOut(t));
+    if (t < 1) requestAnimationFrame(step);
+  };
+  node.textContent = format(0);
+  requestAnimationFrame(step);
+}
 
 /* ---------------------------------------------------- Highcharts base */
-export function hcBase(extra = {}) {
+export function hcBase(extra = {}, anim = false) {
   const ink = css("--ink"), ink2 = css("--ink-2"), grid = css("--grid"), axis = css("--axis");
   const surface = css("--surface");
   const base = {
@@ -173,7 +298,7 @@ export function hcBase(extra = {}) {
       backgroundColor: "transparent",
       style: { fontFamily: css("--font") || "system-ui, sans-serif" },
       spacing: [10, 6, 10, 2],
-      animation: false,
+      animation: anim ? REDRAW : false,
     },
     title: { text: null },
     credits: { enabled: false },
@@ -197,11 +322,11 @@ export function hcBase(extra = {}) {
     },
     plotOptions: {
       series: {
-        animation: false,
-        states: { inactive: { opacity: 0.35 } },
+        animation: anim || false,
+        states: { inactive: { opacity: 0.28 } },
       },
       // markers off for lines only: heatmap cells are drawn as markers
-      line: { lineWidth: 2, linecap: "round", marker: { enabled: false, radius: 4, lineColor: surface, lineWidth: 2 } },
+      line: { lineWidth: 1.5, linecap: "round", marker: { enabled: false, radius: 4, lineColor: surface, lineWidth: 2 } },
       column: { borderWidth: 0, borderRadius: { radius: 4, where: "end" }, pointPadding: 0.08, groupPadding: 0.12, maxPointWidth: 24 },
       bar: { borderWidth: 0, borderRadius: { radius: 4, where: "end" }, pointPadding: 0.08, groupPadding: 0.1, maxPointWidth: 24 },
       scatter: { marker: { enabled: true, radius: 5, symbol: "circle" } },
@@ -212,35 +337,73 @@ export function hcBase(extra = {}) {
   return Highcharts.merge(base, extra);
 }
 
-// The glass look, applied to every chart. A series given a solid color is drawn
-// as a translucent fill with a crisp edge in the same hue (bars, columns,
-// markers), or as a crisp line over a soft glow (lines 2px or wider).
-function glass(options) {
-  const dark = currentTheme() === "dark";
+// Ink marks, applied to every chart. A series in the primary ink (blocked) is
+// drawn solid; one in a gray (permitted, mention, context) is drawn hollow, a
+// faint fill inside a crisp edge, so the two differ by shape as well as tone.
+// Nothing glows. A series can force either look with hollow: true/false.
+const isHollow = (c) => [css("--permitted"), css("--mention"), css("--context")].includes(c);
+function inkMarks(options) {
   const type0 = (options.chart && options.chart.type) || "line";
-  const po = options.plotOptions || {};
+  const surface = css("--surface");
   const series = (options.series || []).map((s) => {
     const c = s.color;
-    if (typeof c !== "string" || !c.startsWith("#") || s.glass === false) return s;
+    if (typeof c !== "string" || !c.startsWith("#")) return s;
     const t = s.type || type0;
-    if (t === "column" || t === "bar") return { ...s, color: alpha(c, dark ? 0.46 : 0.5), borderColor: c, borderWidth: 1 };
-    if (t === "area" || t === "areaspline") return { fillColor: alpha(c, 0.16), lineColor: c, ...s };
-    if (t === "scatter") return { ...s, marker: { ...(s.marker || {}), fillColor: alpha(c, 0.62), lineColor: c, lineWidth: 1.5 } };
-    const lw = s.lineWidth ?? po.series?.lineWidth ?? po.line?.lineWidth ?? 2;
-    if ((t === "line" || t === "spline") && lw >= 2 && s.enableMouseTracking !== false) {
-      return { shadow: { color: c, offsetX: 0, offsetY: 0, opacity: dark ? 0.55 : 0.3, width: 5 }, ...s };
+    const h = s.hollow ?? isHollow(c);
+    if (t === "column" || t === "bar") {
+      return h ? { ...s, color: alpha(c, 0.16), borderColor: c, borderWidth: 1 } : { ...s, color: alpha(c, 0.9), borderWidth: 0 };
+    }
+    if (t === "area" || t === "areaspline") return { fillColor: alpha(c, 0.07), lineColor: c, ...s };
+    if (t === "scatter") {
+      const m = h ? { fillColor: surface, lineColor: c, lineWidth: 1.75 } : { fillColor: c, lineColor: surface, lineWidth: 1.5 };
+      return { ...s, marker: { ...m, ...(s.marker || {}) } };
     }
     return s;
   });
   return { ...options, series };
 }
 
+// Draw a chart into a container. The first time a card draws, it waits until it
+// is on screen and then animates in (lines trace left to right, bars grow).
+// Later redraws in the same card, after a control changes it, animate briefly;
+// redraws for a theme change do not animate.
+const pendingDraw = new WeakMap();
 export function renderChart(container, options) {
-  if (container._hc) {
-    try { container._hc.destroy(); } catch (e) { /* ignore */ }
-  }
-  container._hc = Highcharts.chart(container, hcBase(glass(options)));
-  return container._hc;
+  const card = container.closest(".chart-card") || container;
+  const build = (anim) => {
+    if (container._hc) {
+      try { container._hc.destroy(); } catch (e) { /* ignore */ }
+    }
+    // series.stagger (ms) delays a series' entrance so lines draw one after another
+    let lastMs = anim ? anim.duration : 0;
+    const series = (options.series || []).map((s) => {
+      const { stagger, ...rest } = s;
+      if (!anim) return { ...rest, animation: false };
+      if (stagger == null) return rest;
+      const defer = Math.round(stagger * (anim === DRAW ? 1 : 0.35));
+      lastMs = Math.max(lastMs, defer + anim.duration);
+      return { ...rest, animation: { ...anim, defer } };
+    });
+    container._animMs = lastMs;
+    container._hc = Highcharts.chart(container, hcBase(inkMarks({ ...options, series }), anim));
+    card._drawn = true;
+  };
+  pendingDraw.delete(container);
+  if (quiet || !motionOK() || !io) { build(false); return; }
+  if (card._drawn) { build(REDRAW); return; }
+  pendingDraw.set(container, () => build(printing ? false : DRAW));
+  whenVisible(container, () => { const go = pendingDraw.get(container); pendingDraw.delete(container); if (go) go(); });
+}
+// Draw a waiting chart now (before exporting it, say).
+export function flushChart(container) {
+  const go = pendingDraw.get(container);
+  if (go) { pendingDraw.delete(container); go(); }
+}
+// After a chart's entrance animation: fn(chart), for labels drawn on top.
+export function afterDraw(chart, fn) {
+  const ms = chart.renderTo._animMs || 0;
+  if (!ms) { fn(chart); return; }
+  setTimeout(() => { if (chart.renderer && !chart.renderer.forExport && chart.series) fn(chart); }, ms * 0.85);
 }
 
 /* --------------------------------------------------- table views & CSV */
@@ -284,6 +447,7 @@ export function downloadText(filename, text, type = "text/csv") {
 // The image carries the chart's title and the scan dates, so it still says
 // when the data are from once it is pasted somewhere else.
 export function downloadPNG(container, filename, { title = null } = {}) {
+  flushChart(container);
   const chart = container._hc;
   if (!chart) return;
   chart.exportChartLocal({ type: "image/png", filename, scale: 2,
@@ -298,14 +462,37 @@ export function downloadPNG(container, filename, { title = null } = {}) {
 export function esc(s) {
   return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
-// Tooltip key: a line swatch in the solid hue; any other mark as the glass fill
-// with its edge, matching the chart.
-export function swatch(color, kind = "") {
+// Tooltip key, matching the chart: a line sample (optionally dashed), a solid
+// ink square, or a hollow gray one.
+export function swatch(color, kind = "", dash = null) {
   const rgb = rgbOf(color);
   if (!rgb) return `<span class="key ${kind}" style="background:${color}"></span>`;
   const solid = `rgb(${rgb.join(",")})`;
-  if (kind === "line") return `<span class="key ${kind}" style="background:${solid}"></span>`;
-  return `<span class="key ${kind}" style="background:rgba(${rgb.join(",")},0.45);box-shadow:inset 0 0 0 1.5px ${solid}"></span>`;
+  if (kind === "line") {
+    // 24px wide so every dash pattern shows at least two dashes (LongDash needs ~18px);
+    // no viewBox, which Highcharts' HTML filter would drop from tooltips anyway
+    return dash ? `<svg class="key dash" width="24" height="4">${dashLine(24, 2, dash, solid, 1.6)}</svg>`
+      : `<span class="key ${kind}" style="background:${solid}"></span>`;
+  }
+  if (isHollow(color)) return `<span class="key ${kind}" style="background:rgba(${rgb.join(",")},0.16);box-shadow:inset 0 0 0 1.5px ${solid}"></span>`;
+  return `<span class="key ${kind}" style="background:${solid}"></span>`;
+}
+// Highcharts dash styles as SVG stroke-dasharray (multiples of the line width).
+export const DASH = { Solid: null, ShortDash: [3, 1], ShortDot: [1, 1], DashDot: [4, 1.5, 1, 1.5], LongDash: [8, 3], Dot: [1, 3] };
+// The dashes are drawn as separate path segments: Highcharts' HTML filter (used for
+// tooltips) drops both <line> and stroke-dasharray.
+export function dashLine(w, y, style, color, width = 1.5) {
+  const d = DASH[style];
+  let path = `M0 ${y}H${w}`;
+  if (d) {
+    path = "";
+    for (let x = 0, i = 0; x < w; i++) {
+      const len = d[i % d.length] * width;
+      if (i % 2 === 0) path += `M${+x.toFixed(2)} ${y}H${+Math.min(w, x + len).toFixed(2)}`;
+      x += len;
+    }
+  }
+  return `<path d="${path}" stroke="${color}" stroke-width="${width}" fill="none" stroke-linecap="butt"/>`;
 }
 
 /* --------------------------------------------------- sortable table */
@@ -477,6 +664,135 @@ export function chip(name, status) {
   c.append(el("span", { text: name }));
   if (status) c.append(el("span", { class: "sr-only", text: ` (${status})` }));
   return c;
+}
+
+/* --------------------------------------------------- domain autocomplete */
+// Suggestions come from data/suggest/<wave>/<first two characters>.json.gz
+// (every domain on the list, most popular first, with a stance code); one
+// typed character searches the top 2,000 sites.
+const STANCE = ["no robots.txt", "names no AI bot", "permits only", "blocks AI bots"];
+export const stanceBadge = (code, text = STANCE[code]) => el("span", { class: `stance st-${code}`, text });
+export const suggestKey = (q) => [...q.slice(0, 2).padEnd(2, "_")].map((c) => (/[a-z0-9-]/.test(c) ? c : "_")).join("");
+// What the reader typed, cleaned the way the lookup cleans it: no scheme, path or
+// port; Unicode names in punycode, which is how the list stores them.
+const sgClean = (v) => {
+  let s = (v || "").trim().toLowerCase().replace(/^[a-z][a-z0-9+.-]*:\/\//, "").split(/[/?#\s]/)[0].replace(/:\d*$/, "");
+  const ascii = !/[^\x00-\x7f]/.test(s);
+  if (!ascii) { try { s = new URL(`http://${s}`).hostname; } catch (e) { /* keep it as typed */ } }
+  return { q: s, ascii };
+};
+// The prefixes to search: as typed, and with or without "www.". Most sites are
+// listed without it, but 105 are listed with it, such as www.gov.uk, so
+// "www.nytimes" finds nytimes.com and "gov.uk" finds www.gov.uk.
+const sgForms = (q) => (q.startsWith("www.") ? (q.length > 4 ? [q, q.slice(4)] : [q]) : q.length > 1 ? [q, `www.${q}`] : [q]);
+let sgCount = 0;
+export function attachSuggest(input, { wave = SCAN.year, onPick = null, limit = 8 } = {}) {
+  const id = `sg-${++sgCount}`;
+  const wrap = el("div", { class: "suggest-wrap" });
+  input.before(wrap);
+  const list = el("ul", { class: "suggest", id, role: "listbox", "aria-label": "Matching websites", hidden: true });
+  // what the list says, read out by screen readers (focus stays in the field)
+  const status = el("div", { class: "sr-only", role: "status" });
+  wrap.append(input, list, status);
+  Object.entries({ role: "combobox", "aria-autocomplete": "list", "aria-expanded": "false", "aria-controls": id, autocomplete: "off" })
+    .forEach(([k, v]) => input.setAttribute(k, v));
+  let items = [], active = -1, seq = 0, timer = 0;
+  const options = () => [...list.querySelectorAll('[role="option"]')];
+  // drop an update that is still waiting to run or still fetching, so a late
+  // answer cannot reopen the list after Enter, Escape or leaving the field
+  const cancel = () => { clearTimeout(timer); seq++; };
+  const close = () => {
+    cancel();
+    status.textContent = "";
+    list.hidden = true; active = -1;
+    input.setAttribute("aria-expanded", "false"); input.removeAttribute("aria-activedescendant");
+  };
+  const setActive = (i) => {
+    active = i;
+    options().forEach((li, j) => li.setAttribute("aria-selected", String(j === i)));
+    const li = i >= 0 ? options()[i] : null;
+    if (li) { input.setAttribute("aria-activedescendant", li.id); li.scrollIntoView({ block: "nearest" }); }
+    else input.removeAttribute("aria-activedescendant");
+  };
+  const pick = (i) => {
+    const it = items[i];
+    if (!it) return;
+    input.value = it.d;
+    close();
+    if (onPick) onPick(it.d, it);
+  };
+  // Every listed domain starting with one of the forms, most popular first.
+  // n is the length of the prefix that matched, for the bold part.
+  const search = async (forms) => {
+    const srcs = await Promise.all(forms.map((f) => fetchGz(`data/suggest/${wave}/${f.length < 2 ? "_top" : suggestKey(f)}.json.gz`)
+      .catch(() => ({ d: [], r: [], s: "" }))));
+    const seen = new Set(), all = [];
+    srcs.forEach((src, k) => {
+      const f = forms[k];
+      for (let i = 0; i < src.d.length; i++) {
+        const d = src.d[i];
+        if (!d.startsWith(f) || seen.has(d)) continue;
+        seen.add(d);
+        all.push({ d, r: src.r[i], s: +src.s[i], n: f.length, f: k });
+      }
+    });
+    return forms.length > 1 ? all.sort((a, b) => a.r - b.r) : all; // each file is already in rank order
+  };
+  async function update() {
+    const { q, ascii } = sgClean(input.value);
+    const my = ++seq;
+    if (!q) { items = []; close(); return; }
+    let forms = sgForms(q);
+    let all = await search(forms);
+    // "nytimes.com." still finds nytimes.com
+    if (!all.length && q.length > 1 && q.endsWith(".")) { forms = sgForms(q.slice(0, -1)); all = await search(forms); }
+    if (my !== seq) return; // a later keystroke won
+    const hits = all.slice(0, limit), more = all.length - hits.length;
+    items = hits;
+    if (!hits.length) {
+      // one character searches only the top 2,000 sites, so say that rather than "the list"
+      const msg = !ascii ? `No suggestions for “${input.value.trim()}”. Press Enter to look it up.`
+        : q.length < 2 ? `None of the 2,000 most popular sites starts with “${q}”: keep typing.`
+        : `No site on the list starts with “${q}”. Press Enter to search anyway.`;
+      list.replaceChildren(el("li", { class: "sg-empty", role: "presentation", text: msg }));
+    } else {
+      list.replaceChildren(...hits.map((it, i) => el("li", {
+        id: `${id}-${i}`, role: "option", "aria-selected": "false",
+        onmousedown: (e) => { e.preventDefault(); pick(i); },
+        onmousemove: () => { if (active !== i) setActive(i); },
+      },
+      el("span", { class: "sg-dom" }, el("b", { text: it.d.slice(0, it.n) }), it.d.slice(it.n)),
+      el("span", { class: "sg-rank", text: `#${fmtInt(it.r)}` }),
+      stanceBadge(it.s))),
+      more && q.length > 1 ? el("li", { class: "sg-foot", role: "presentation",
+        text: all.some((it) => it.f > 0) ? `${fmtInt(more)} more matches: keep typing.` : `${fmtInt(more)} more on the list start with “${forms[0]}”: keep typing.` }) : null);
+    }
+    list.hidden = false;
+    active = -1;
+    input.removeAttribute("aria-activedescendant");
+    input.setAttribute("aria-expanded", String(hits.length > 0));
+    status.textContent = hits.length
+      ? `${hits.length} suggestion${hits.length === 1 ? "" : "s"}${more && q.length > 1 ? `, ${fmtInt(more)} more` : ""}. Up and down arrows to choose.`
+      : list.textContent;
+  }
+  // typing makes the highlighted option stale: drop it now, before the new list arrives
+  input.addEventListener("input", () => { setActive(-1); clearTimeout(timer); timer = setTimeout(update, 60); });
+  input.addEventListener("focus", () => { if (input.value && list.hidden) update(); });
+  input.addEventListener("blur", () => setTimeout(close, 120));
+  input.addEventListener("keydown", (e) => {
+    if (list.hidden) {
+      if (e.key === "ArrowDown" && input.value) { e.preventDefault(); update(); }
+      else if (e.key === "Enter") cancel(); // the form looks it up; no list should follow
+      return;
+    }
+    const n = items.length;
+    if (e.key === "ArrowDown") { e.preventDefault(); if (n) setActive((active + 1) % n); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); if (n) setActive(active <= 0 ? n - 1 : active - 1); }
+    else if (e.key === "Enter") { if (active >= 0) { e.preventDefault(); pick(active); } else close(); }
+    else if (e.key === "Escape") { e.preventDefault(); close(); }
+    else if (e.key === "Tab") close();
+  });
+  return { close };
 }
 
 /* --------------------------------------------------- header / footer */

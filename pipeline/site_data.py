@@ -11,6 +11,9 @@
 * docs/data/<wave>/findings.json      extra analyses
 * docs/data/<wave>/explorer.json.gz   every site that names >=1 AI user-agent
 * docs/data/lookup/<wave>/<xx>.json.gz  1M-domain lookup, 256 hash shards
+* docs/data/<wave>/status.bin.gz      one byte per rank: what the site's robots.txt says
+* docs/data/ranks/<wave>/<nn>.json.gz   domains by rank, 10,000 per file
+* docs/data/suggest/<wave>/<key>.json.gz  autocomplete: domains by first two characters
 
 Usage: python pipeline/site_data.py
 """
@@ -188,7 +191,59 @@ def export_wave(wave: dict, ua_index: dict):
         tot_raw += gz_json({"wave": wid, "e": sh}, look / f"{i:02x}.json.gz")
     gz_total = sum(f.stat().st_size for f in look.iterdir())
     print(f"  [{wid}] lookup shards raw={tot_raw/1e6:.1f}MB gz={gz_total/1e6:.1f}MB")
+    export_rank_data(wid, sites)
     return build
+
+
+def suggest_key(domain: str) -> str:
+    """Autocomplete shard of a domain: its first two characters, anything outside
+    a-z, 0-9 and "-" written as "_" (the site's JavaScript does the same)."""
+    return "".join(c if ("a" <= c <= "z" or "0" <= c <= "9" or c == "-") else "_" for c in domain[:2].ljust(2, "_"))
+
+
+def export_rank_data(wid: str, sites: pd.DataFrame):
+    """Per-rank files for the dot map, the bin drill-downs and the autocomplete.
+
+    status.bin.gz holds one byte per rank (index = rank - 1): 0 no robots.txt
+    retrieved, 1 names no AI bot, 2 names AI bots only to permit them, 2 + k
+    blocks k of them. ranks/ holds the domains in rank order. suggest/ holds every
+    domain under its two-character key, most popular first, with a status code
+    (0 none, 1 names none, 2 permits only, 3 blocks); _top.json.gz has the top 2,000.
+    """
+    s = sites.sort_values("rank").reset_index(drop=True)
+    n = len(s)
+    assert s["rank"].iloc[0] == 1 and s["rank"].iloc[-1] == n, "ranks must run 1..N without gaps"
+    dom = s["domain"].str.lower().tolist()
+    ok = s["robots_retrieved"].fillna(0).astype(int).to_numpy()
+    nb = s["n_blocked"].fillna(0).astype(int).to_numpy()
+    nm = s["n_mentioned"].fillna(0).astype(int).to_numpy()
+    status = np.where(ok == 0, 0, np.where(nb > 0, 2 + nb, np.where(nm > 0, 2, 1))).astype(np.uint8)
+    out = DOCS_DATA / wid
+    (out / "status.bin.gz").write_bytes(gzip.compress(status.tobytes(), compresslevel=9, mtime=0))
+
+    ranks_dir = DOCS_DATA / "ranks" / wid
+    if ranks_dir.exists():
+        shutil.rmtree(ranks_dir)
+    chunk = 10_000
+    for k in range(0, n, chunk):
+        gz_json({"wave": wid, "start": k + 1, "d": dom[k:k + chunk]}, ranks_dir / f"{k // chunk:02d}.json.gz")
+
+    code = np.minimum(np.where(ok == 0, 0, np.where(nb > 0, 3, np.where(nm > 0, 2, 1))), 3)
+    sug_dir = DOCS_DATA / "suggest" / wid
+    if sug_dir.exists():
+        shutil.rmtree(sug_dir)
+    groups: dict[str, list[int]] = {}
+    for i, d in enumerate(dom):
+        groups.setdefault(suggest_key(d), []).append(i)
+    for key, idx in groups.items():
+        gz_json({"d": [dom[i] for i in idx], "r": [i + 1 for i in idx],
+                 "s": "".join(str(int(code[i])) for i in idx)}, sug_dir / f"{key}.json.gz")
+    top = range(min(2000, n))
+    gz_json({"d": [dom[i] for i in top], "r": [i + 1 for i in top],
+             "s": "".join(str(int(code[i])) for i in top)}, sug_dir / "_top.json.gz")
+    size = lambda d: sum(f.stat().st_size for f in d.iterdir()) / 1e6
+    print(f"  [{wid}] status.bin.gz {(out / 'status.bin.gz').stat().st_size / 1e3:.0f}KB; "
+          f"ranks {size(ranks_dir):.1f}MB; suggest {len(groups) + 1} files {size(sug_dir):.1f}MB")
 
 
 def downloads(waves):

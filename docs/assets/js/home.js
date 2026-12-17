@@ -1,7 +1,9 @@
 import {
-  initPage, loadSite, fetchJSON, el, $, getWave, setWave, waveOptions, segmented, chartCard,
-  registerRender, renderChart, css, fmtInt, fmtPct, showError, esc, swatch,
+  initPage, loadSite, fetchJSON, el, $, getWave, setWave, waveOptions, segmented, fmtInt, fmtPct, showError,
+  countUp, attachSuggest, motionOK,
 } from "./core.js";
+import { figure1Card, figure2Card } from "./paperfigs.js";
+import { dotMap, topWall } from "./viz.js";
 
 initPage();
 
@@ -22,14 +24,15 @@ async function main() {
   // One scan: its dates are already in the header and under the heading.
   $("#wave-controls").hidden = site.waves.length < 2;
 
-  /* ------------------------------------------------ tranche chart card */
-  const card = chartCard({
-    id: "by-tranche",
-    title: "Popular sites block AI bots far more often",
-    subtitle: "Share of retrieved robots.txt files that name, block or permit at least one AI bot, by popularity tranche (paper Table 2).",
-    height: 340,
-  });
-  $("#tranche-chart").append(card.card);
+  /* ------------------------------------------------ the paper's figures */
+  const f1 = figure1Card({ wave, height: 400 });
+  const f2 = figure2Card({ wave, height: 440 });
+  $("#fig1").append(f1.card);
+  $("#fig2").append(f2.card);
+
+  /* ------------------------------------------------ look up, with suggestions */
+  const lookupInput = $("#lookup-form input");
+  attachSuggest(lookupInput, { wave, onPick: (d) => { location.href = `explore.html?q=${encodeURIComponent(d)}#lookup`; } });
 
   async function draw() {
     const w = site.waves.find((x) => x.id === wave);
@@ -47,28 +50,41 @@ async function main() {
     // that block none of the 56 AI bots by name (named none, or named some only to
     // allow them). It and the blocking share add up to 100%.
     const notBlocking = r - s.sites_blocking_any;
+    // The number counts up, so screen readers (the hero is a live region) get the
+    // final figure from a hidden copy instead of every step of the count.
+    const heroValue = el("div", { class: "value num", "aria-hidden": "true", text: fmtPct(notBlocking / r) });
     $("#hero-figure").replaceChildren(
-      el("div", { class: "value num", text: fmtPct(notBlocking / r) }),
+      el("span", { class: "sr-only", text: `${fmtPct(notBlocking / r)} ` }),
+      heroValue,
       el("div", { class: "label" }, `of the ${fmtInt(r)} websites whose robots.txt was retrieved did not block any of the 56 AI bots by name. `,
         el("strong", { text: fmtPct(silent / r) }), " named none of them and ",
         el("strong", { text: fmtPct(permitOnly / r) }), " named some only to allow them; ",
         el("strong", { text: fmtPct(s.sites_blocking_any / r) }), " blocked at least one."),
       el("div", { class: "meter", role: "img", "aria-label": `Did not block any AI bot by name ${fmtPct(notBlocking / r)}: named none ${fmtPct(silent / r)}, permit only ${fmtPct(permitOnly / r)}. Blocked at least one ${fmtPct(s.sites_blocking_any / r)}.` },
-        el("span", { class: "m-silent", style: { width: `${(100 * silent) / r}%` } }),
-        el("span", { class: "m-permitted", style: { width: `${(100 * permitOnly) / r}%` } }),
-        el("span", { class: "m-blocked", style: { width: `${(100 * s.sites_blocking_any) / r}%` } })),
+        el("span", { class: "m-silent", "data-w": `${(100 * silent) / r}%` }),
+        el("span", { class: "m-permitted", "data-w": `${(100 * permitOnly) / r}%` }),
+        el("span", { class: "m-blocked", "data-w": `${(100 * s.sites_blocking_any) / r}%` })),
       el("div", { class: "meter-legend" },
         el("span", {}, el("i", { class: "key silent" }), `Name no AI bot · ${fmtInt(silent)}`),
         el("span", {}, el("i", { class: "key permitted" }), `Permit only · ${fmtInt(permitOnly)}`),
         el("span", {}, el("i", { class: "key blocked" }), `Block ≥1 bot · ${fmtInt(s.sites_blocking_any)}`)),
+      // The article's text divides by every site on the list (no robots.txt included);
+      // say so, so the hero can be matched to it.
+      el("p", { class: "hero-bridge" }, `Counted against all ${s.sites_in_list === 1e6 ? "one million" : fmtInt(s.sites_in_list)} sites, as the article does, the ${fmtInt(s.sites_blocking_any)} blockers are `,
+        el("strong", { text: fmtPct(s.sites_blocking_any / s.sites_in_list) }), "."),
       el("p", { class: "hero-note" }, "Counts only what a file says about AI bots by name: a file that shuts out every crawler with “User-agent: *” but names no AI bot counts as not blocking. ",
         el("a", { href: "methods.html#definitions", text: "Definitions" }), "."));
+    // The headline number counts up and the meter fills from the left.
+    countUp(heroValue, notBlocking / r, (x) => fmtPct(x), { duration: 1300 });
+    const segs = [...$("#hero-figure").querySelectorAll(".meter span")];
+    const fill = () => segs.forEach((m) => { m.style.width = m.dataset.w; });
+    if (motionOK()) requestAnimationFrame(() => requestAnimationFrame(fill)); else fill();
 
     /* KPIs */
     const sb = ovB ? ovB.summary : null;
     const kpi = (label, value, sub, keyClass, delta) => el("div", { class: "kpi" },
       el("div", { class: "k-label" }, keyClass ? el("i", { class: `key ${keyClass}` }) : null, label),
-      el("div", { class: "k-value num", text: value }),
+      el("div", { class: "k-value num", text: value, "data-n": value.replace(/,/g, "") }),
       el("div", { class: "k-sub", text: sub }),
       delta ? el("div", { class: "k-delta muted", text: delta }) : null);
     const vs = (k, denomK = "robots_retrieved") => (sb && wave !== "2024" ? `${pp(sb[k] / sb[denomK], s[k] / s[denomK])} vs ${o.short_label}` : null);
@@ -78,48 +94,7 @@ async function main() {
       kpi("Name ≥1 AI bot", fmtInt(s.sites_mentioning_any), `${fmtPct(s.sites_mentioning_any / r)} of retrieved files`, "mention", vs("sites_mentioning_any")),
       kpi("Block ≥1 AI bot", fmtInt(s.sites_blocking_any), `${fmtPct(s.sites_blocking_any / r)} of retrieved files`, "blocked", vs("sites_blocking_any")),
       kpi("Permit ≥1 AI bot", fmtInt(s.sites_permitting_any), `${fmtPct(s.sites_permitting_any / r)} of retrieved files`, "permitted", vs("sites_permitting_any")));
-
-    /* tranche chart */
-    const rows = ov.table2.filter((x) => x.tranche !== "Sum");
-    const cats = rows.map((x) => x.tranche);
-    const series = [
-      { key: "mention", name: "Name ≥1 AI bot", color: css("--mention") },
-      { key: "block", name: "Block ≥1 AI bot", color: css("--blocked") },
-      { key: "permit", name: "Permit ≥1 AI bot", color: css("--permitted") },
-    ];
-    registerRender("tranche", () => renderChart(card.setPanes([{ key: wave }])[0], {
-      chart: { type: "column" },
-      xAxis: { categories: cats, title: { text: "Popularity tranche (Tranco rank)" }, crosshair: { color: css("--surface-2"), width: 1 } },
-      yAxis: { min: 0, title: { text: "Share of retrieved files" }, labels: { format: "{value}%" } },
-      legend: { enabled: true, align: "left", verticalAlign: "top", margin: 4 },
-      tooltip: {
-        shared: true,
-        formatter() {
-          const t = rows[this.points[0].point.index];
-          let h = `<div class="tt-h">Ranks ${esc(t.tranche)}</div><div class="tt-sub">${fmtInt(t.files)} robots.txt files retrieved</div>`;
-          for (const p of this.points) {
-            const k = series[p.series.index].key;
-            h += `<div class="tt-row">${swatch(p.color)}<span class="tt-name">${esc(p.series.name)}</span><b>${p.y.toFixed(1)}%</b><span class="tt-muted">${fmtInt(t[k])}</span></div>`;
-          }
-          return h;
-        },
-      },
-      plotOptions: { column: { groupPadding: 0.16 } },
-      series: series.map((sr) => ({
-        name: sr.name, color: sr.color, data: rows.map((x) => +x[`${sr.key}_pct`].toFixed(2)),
-        dataLabels: sr.key === "block" ? { enabled: true, format: "{y:.1f}%", style: { fontSize: "11px", fontWeight: "600", color: css("--ink"), textOutline: "none" } } : { enabled: false },
-      })),
-    }));
-    card.setData({
-      columns: ["tranche", "files", "mention", "mention_pct", "block", "block_pct", "permit", "permit_pct"],
-      rows: rows.map((x) => [x.tranche, x.files, x.mention, +x.mention_pct.toFixed(2), x.block, +x.block_pct.toFixed(2), x.permit, +x.permit_pct.toFixed(2)]),
-      format: [null, fmtInt, fmtInt, (v) => `${v.toFixed(1)}%`, fmtInt, (v) => `${v.toFixed(1)}%`, fmtInt, (v) => `${v.toFixed(1)}%`],
-      filename: `table2_by_tranche_${wave}.csv`,
-    });
-    const top = rows[0], bottom = rows[rows.length - 1];
-    card.capEl.replaceChildren(
-      `Among the top ${top.tranche === "[1,100)" ? "99" : ""} sites, ${fmtPct(top.block_pct / 100)} of retrieved robots.txt files block at least one AI bot; among sites ranked 100,000 to 1,000,000, ${fmtPct(bottom.block_pct / 100)} do. The top tranche holds only ${fmtInt(top.files)} files, so its shares move a lot with a few sites. `,
-      el("a", { href: "figures.html#table-2", text: "Table 2 in full" }), ".");
+    for (const v of $("#kpis").querySelectorAll(".k-value[data-n]")) countUp(v, +v.dataset.n, fmtInt, { duration: 1200 });
 
     /* findings cards */
     const ua = [...fd.user_agents].sort((a, b) => b.blocked - a.blocked);
@@ -131,7 +106,7 @@ async function main() {
     const cards = [
       { num: fmtInt(ua[0].blocked), text: `sites block ${ua[0].user_agent}, the most-blocked AI bot, ahead of ${ua[1].user_agent} (${fmtInt(ua[1].blocked)}) and ${ua[2].user_agent} (${fmtInt(ua[2].blocked)}).`, href: "findings.html#user-agents", more: "Every bot, blocked and permitted" },
       { num: fmtPct(fd.templates.multi_share_in_sets_used_by_10plus, 0), text: `of the ${fmtInt(fd.templates.multi_sites)} sites that block three or more bots use exactly the same list as at least nine other sites. Blocklists are copied.`, href: "findings.html#templates", more: "The most common blocklists" },
-      spike ? { num: fmtInt(spike.sites), text: `look-alike sites, ${fmtPct(spike.top_tld_share, 0)} of them .${spike.top_tld}, ranked ${fmtInt(spike.rank_min)}–${fmtInt(spike.rank_max)}, share one ${spike.n_user_agents}-bot blocklist. They cause the spike near rank ${Math.round(spike.peak_bin_start / 10000) * 10}K in Figures 1 and 2.`, href: "findings.html#spike", more: "Inside the spike" } : null,
+      spike ? { num: fmtInt(spike.sites), text: `look-alike sites, ${fmtPct(spike.top_tld_share, 1)} of them .${spike.top_tld}, ranked ${fmtInt(spike.rank_min)}–${fmtInt(spike.rank_max)}, share one ${spike.n_user_agents}-bot blocklist. They cause the spike near rank ${Math.round(spike.peak_bin_start / 10000) * 10}K in Figures 1 and 2.`, href: "findings.html#spike", more: "Inside the spike" } : null,
       { num: fmtInt(anth), text: "sites name only Anthropic's older strings (anthropic-ai, Claude-Web) and not ClaudeBot, which Table 7 lists as Anthropic's primary crawler.", href: "findings.html#vendors", more: "How sites name each company's bots" },
       apple ? { num: `${fmtInt(apple.short_permitted_with_longer)} of ${fmtInt(apple.short_permitted)}`, text: "sites counted as permitting Applebot also name Applebot-Extended, which contains the string “Applebot”. Substring matching cannot tell the two apart.", href: "methods.html#substring", more: "Why some counts are inflated" } : null,
       { num: fmtPct(tld[0].block_rate), text: `of .${tld[0].tld} sites block an AI bot, the highest of the large top-level domains (.${tld[1].tld} ${fmtPct(tld[1].block_rate)}, .${tld[2].tld} ${fmtPct(tld[2].block_rate)}; .com ${fmtPct(com.block_rate)}).`, href: "findings.html#tld", more: "Blocking by top-level domain" },
@@ -158,6 +133,10 @@ async function main() {
       el("a", { href: "methods.html", text: "Methods →" })));
 
   await draw();
+  f1.draw();
+  f2.draw();
+  dotMap($("#dot-map"), { wave }).catch((e) => showError($("#dot-map"), e));
+  topWall($("#wall"), { wave }).catch((e) => showError($("#wall"), e));
 }
 
 main().catch((e) => showError($("#main"), e));

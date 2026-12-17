@@ -1,7 +1,10 @@
-// Builders for the paper's figures and tables. Used by figures.html.
-import { el, css, fmtInt, fmtCompact, rankRange, esc, swatch } from "./core.js";
+// Builders for the paper's figures and tables, in ink: black lines on light
+// pages, white on dark. Used by the home page and figures.html (paperfigs.js).
+import { el, css, fmtInt, fmtCompact, rankRange, esc, swatch, afterDraw, DASH } from "./core.js";
 
 export const PAPER_HIGHLIGHT = ["GPTBot", "CCBot", "Google-Extended", "ChatGPT-User", "PetalBot"];
+// Figure 2's five highlighted bots: black lines told apart by dash pattern.
+export const DASHES = ["Solid", "ShortDash", "ShortDot", "DashDot", "LongDash"];
 
 const rankLabel = function () { return this.value === 0 ? "1" : fmtCompact(this.value); };
 const niceCeil = (x, step) => Math.max(step, Math.ceil(x / step) * step);
@@ -14,8 +17,52 @@ function rankAxis(W, lastX) {
   };
 }
 
-const ttRow = (color, name, value, extra = "", kind = "line", mono = false) =>
-  `<div class="tt-row">${swatch(color, kind)}<span class="tt-name${mono ? " mono" : ""}">${esc(name)}</span><b>${value}</b>${extra ? `<span class="tt-muted">${extra}</span>` : ""}</div>`;
+const ttRow = (color, name, value, extra = "", kind = "line", mono = false, dash = null) =>
+  `<div class="tt-row">${swatch(color, kind, dash)}<span class="tt-name${mono ? " mono" : ""}">${esc(name)}</span><b>${value}</b>${extra ? `<span class="tt-muted">${extra}</span>` : ""}</div>`;
+
+// Direct labels in the right margin: each with a short sample of its line
+// (dashed like the series) and a hairline leader to where the line ends,
+// pushed apart so they never overlap. Faded in once the lines have drawn.
+function endLabels(chart, items, { gap = 15, fade = false } = {}) {
+  if (chart._endLbl) { chart._endLbl.destroy(); chart._endLbl = null; }
+  if (!items.length) return;
+  const r = chart.renderer;
+  const g = r.g("end-labels").attr({ zIndex: 8 }).add();
+  chart._endLbl = g;
+  const x0 = chart.plotLeft + chart.plotWidth;
+  const top = chart.plotTop + 6, bottom = chart.plotTop + chart.plotHeight - 4;
+  const L = items.map((d) => ({ ...d, ly: Math.min(bottom, Math.max(top, d.y)) })).sort((a, b) => a.ly - b.ly);
+  for (let i = 1; i < L.length; i++) L[i].ly = Math.max(L[i].ly, L[i - 1].ly + gap);
+  const over = L.length ? L[L.length - 1].ly - bottom : 0;
+  if (over > 0) for (const d of L) d.ly -= over;
+  for (let i = L.length - 2; i >= 0; i--) L[i].ly = Math.min(L[i].ly, L[i + 1].ly - gap);
+  const ink = css("--ink"), faint = css("--axis");
+  for (const d of L) {
+    r.path(["M", x0 + 2, d.y, "C", x0 + 7, d.y, x0 + 5, d.ly, x0 + 10, d.ly]).attr({ stroke: faint, "stroke-width": 0.75, fill: "none" }).add(g);
+    const sample = r.path(["M", x0 + 12, d.ly, "L", x0 + 28, d.ly]).attr({ stroke: d.color, "stroke-width": d.width || 1.6, fill: "none" });
+    if (d.dash && DASH[d.dash]) sample.attr({ "stroke-dasharray": DASH[d.dash].map((x) => x * (d.width || 1.6)).join(",") });
+    sample.add(g);
+    r.text(esc(d.text), x0 + 32, d.ly + 4).css({ color: ink, fontSize: "11.5px", fontWeight: "600", fontFamily: d.mono ? css("--mono") : css("--font") }).add(g);
+  }
+  if (fade) { g.attr({ opacity: 0 }); g.animate({ opacity: 1 }, { duration: 450 }); }
+}
+// Highcharts' "Reset zoom" button sits inside the plot, and its click bubbles on to
+// the chart's own click handler. Note such clicks in the capture phase, before the
+// button's handler removes it, so the handler can skip them.
+function guardResetZoom(chart) {
+  chart.container.addEventListener("click", (e) => { chart._resetClick = !!e.target.closest?.(".highcharts-reset-zoom"); }, true);
+}
+// Width of a label in px, to size the margin the direct labels sit in.
+let measureCtx = null;
+const textWidth = (text, font) => {
+  measureCtx = measureCtx || document.createElement("canvas").getContext("2d");
+  measureCtx.font = font;
+  return measureCtx.measureText(text).width;
+};
+const meanTail = (arr, n = 40) => {
+  const xs = arr.slice(-n).filter((x) => x !== null && x !== undefined);
+  return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0;
+};
 
 /* ----------------------------------------------------------- Figure 1 */
 // fig1.rows: [bin_start, retrieved, sites_block, sites_permit, sites_mention]
@@ -36,14 +83,61 @@ export function fig1Values(fig1, { range = "full", smooth = 1 } = {}) {
 }
 export const fig1YMax = (vals) => niceCeil(Math.max(...vals.flatMap((v) => [...v.block, ...v.permit]).filter((x) => x !== null)), 2);
 
-export function fig1Options(v, { yMax = null } = {}) {
+// spike: { start, label } marks the copied-blocklist spike; onBin(start) opens a bin.
+export function fig1Options(v, { yMax = null, onBin = null, spike = null, labels = true } = {}) {
   const lastX = v.rows.length ? v.rows[v.rows.length - 1][0] + v.W : 1e6;
-  const lw = v.smooth > 1 ? 2 : 1.25;
+  const lw = v.smooth > 1 ? 1.3 : 0.85;
+  const cBlock = css("--blocked"), cPermit = css("--permitted");
+  const overlay = (chart, fade) => {
+    // the bins in view: all of them, unless the chart is zoomed
+    const xa = chart.xAxis[0];
+    let lo = 0, hi = v.x.length;
+    while (lo < hi && v.x[lo] < xa.min) lo++;
+    while (hi > lo && v.x[hi - 1] > xa.max) hi--;
+    const tailN = Math.min(40, Math.max(1, Math.ceil((hi - lo) / 10)));
+    const y = (arr) => chart.yAxis[0].toPixels(meanTail(arr.slice(lo, hi), tailN), true) + chart.plotTop;
+    const shown = (key) => chart.series.some((s) => s.options.custom?.key === key && s.visible);
+    if (labels) {
+      endLabels(chart, [
+        shown("block") ? { text: "Block ≥1", y: y(v.block), color: cBlock, width: 1.6 } : null,
+        shown("permit") ? { text: "Permit ≥1", y: y(v.permit), color: cPermit, width: 1.6 } : null,
+      ].filter(Boolean), { fade });
+    }
+    if (chart._spk) { chart._spk.destroy(); chart._spk = null; }
+    if (spike) {
+      const i = v.rows.findIndex((r) => r[0] === spike.start);
+      // only while the spike's bin is in view and its line is shown
+      if (i < 0 || v.block[i] === null || i < lo || i >= hi || !shown("block")) return;
+      const px = chart.xAxis[0].toPixels(v.x[i]), py = chart.yAxis[0].toPixels(v.block[i]);
+      const r = chart.renderer, g = r.g("spike").attr({ zIndex: 9 }).add();
+      chart._spk = g;
+      // the short wording on narrow charts; measure the label so it never leaves the plot
+      const text = chart.plotWidth < 460 && spike.short ? spike.short : spike.label;
+      const t = r.label(text, 0, 0, "rect").attr({ padding: 5, r: 4, fill: css("--surface"), stroke: css("--border-strong"), "stroke-width": 1 })
+        .css({ color: css("--ink"), fontSize: "11.5px", cursor: onBin ? "pointer" : "default" }).add(g);
+      const w = t.width || t.getBBox().width;
+      const lx = Math.max(chart.plotLeft, Math.min(px + 26, chart.plotLeft + chart.plotWidth - w)), ly = Math.max(chart.plotTop + 14, py - 26);
+      t.attr({ x: lx, y: ly - 8 });
+      r.path(["M", px + 3, py - 3, "L", lx - 4, ly + 4]).attr({ stroke: css("--ink-2"), "stroke-width": 0.75 }).add(g);
+      r.circle(px, py, 3.5).attr({ fill: "none", stroke: css("--ink"), "stroke-width": 1 }).add(g);
+      // stop the click here, or the chart's own click handler opens the bin under the label too
+      if (onBin) t.on("click", (e) => { e.stopPropagation(); onBin(spike.start); });
+      if (fade) { g.attr({ opacity: 0 }); g.animate({ opacity: 1 }, { duration: 450 }); }
+    }
+  };
   return {
-    chart: { type: "line", zooming: { type: "x" } },
+    chart: {
+      type: "line", zooming: { type: "x" }, marginRight: labels ? 96 : undefined,
+      events: {
+        load() { guardResetZoom(this); afterDraw(this, (ch) => { ch._ready = true; overlay(ch, true); }); },
+        render() { if (this._ready) overlay(this, false); },
+        // a click anywhere in the plot opens the bin under the pointer
+        click(e) { if (onBin && e.xAxis && !this._resetClick) onBin(Math.min(Math.max(0, Math.floor(e.xAxis[0].value / v.W) * v.W), lastX - v.W)); },
+      },
+    },
     xAxis: rankAxis(v.W, lastX),
     yAxis: { min: 0, max: yMax, tickAmount: 6, title: { text: "Share of retrieved robots.txt files" }, labels: { format: "{value}%" } },
-    legend: { enabled: true, align: "left", verticalAlign: "top", margin: 6, symbolWidth: 16 },
+    legend: { enabled: true, align: "left", verticalAlign: "top", margin: 6, symbolWidth: 18 },
     tooltip: {
       shared: true,
       formatter() {
@@ -52,16 +146,22 @@ export function fig1Options(v, { yMax = null } = {}) {
         let s = `<div class="tt-h">Ranks ${rankRange(r[0], v.W)}</div><div class="tt-sub">${fmtInt(r[1])} robots.txt files retrieved</div>`;
         for (const p of this.points) {
           const n = p.series.options.custom.key === "block" ? r[2] : r[3];
-          s += ttRow(p.color, p.series.name, `${p.y.toFixed(1)}%`, v.smooth > 1 ? "" : `${fmtInt(n)} sites`);
+          s += ttRow(p.series.options.custom.key === "block" ? cBlock : cPermit, p.series.name, `${p.y.toFixed(1)}%`, v.smooth > 1 ? "" : `${fmtInt(n)} sites`);
         }
         if (v.smooth > 1) s += `<div class="tt-sub" style="margin-top:4px">Rolling share over ${v.smooth} bins</div>`;
+        if (onBin) s += `<div class="tt-sub" style="margin-top:6px">Click to open these ${fmtInt(v.W)} sites</div>`;
         return s;
       },
     },
-    plotOptions: { series: { lineWidth: lw, states: { hover: { lineWidthPlus: 0.5 } } } },
+    plotOptions: {
+      series: {
+        lineWidth: lw, states: { hover: { lineWidthPlus: 0.6 } }, cursor: onBin ? "pointer" : undefined,
+        point: onBin ? { events: { click() { onBin(v.rows[this.index][0]); } } } : {},
+      },
+    },
     series: [
-      { name: "Blocks at least one AI bot", custom: { key: "block" }, color: css("--blocked"), data: v.x.map((x, i) => [x, v.block[i]]) },
-      { name: "Permits at least one AI bot", custom: { key: "permit" }, color: css("--permitted"), data: v.x.map((x, i) => [x, v.permit[i]]) },
+      { name: "Blocks at least one AI bot", custom: { key: "block" }, color: cBlock, data: v.x.map((x, i) => [x, v.block[i]]) },
+      { name: "Permits at least one AI bot", custom: { key: "permit" }, color: cPermit, stagger: 260, data: v.x.map((x, i) => [x, v.permit[i]]) },
     ],
   };
 }
@@ -102,38 +202,78 @@ export function fig2Values(fig2, { range = "paper", status = "b" } = {}) {
 }
 export const fig2YMax = (vals) => niceCeil(Math.max(...vals.flatMap((v) => Object.values(v.series).flat())), 50);
 
-export function fig2Options(v, { highlight = new Map(), yMax = null, onPick = null } = {}) {
-  const ctx = css("--context-line");
+// highlight: Map(ua -> dash style). Clicking a gray line highlights it (onPick);
+// clicking a highlighted line opens the bin's sites for that bot (onBin).
+export function fig2Options(v, { highlight = new Map(), yMax = null, onPick = null, onBin = null, labels = true } = {}) {
+  const ctx = css("--context-line"), ink = css("--blocked");
   const lastX = v.starts.length ? v.starts[v.starts.length - 1] + v.W : 1e6;
+  const order = [...highlight.keys()];
   const series = v.order.map((ua) => {
-    const color = highlight.get(ua);
+    const dash = highlight.get(ua);
+    const hl = dash !== undefined;
     return {
-      name: ua, color: color || ctx, lineWidth: color ? 2.5 : 1, zIndex: color ? 3 : 1,
-      custom: { hl: Boolean(color) }, cursor: onPick && !color ? "pointer" : undefined,
+      name: ua, color: hl ? ink : ctx, lineWidth: hl ? 1.6 : 0.8, dashStyle: hl ? dash : "Solid", zIndex: hl ? 3 : 1,
+      custom: { hl, dash }, cursor: hl ? (onBin ? "pointer" : undefined) : (onPick ? "pointer" : undefined),
+      showInLegend: hl, legendIndex: hl ? order.indexOf(ua) : undefined,
+      stagger: hl ? 420 + 150 * order.indexOf(ua) : undefined,
       data: v.series[ua].map((y, i) => [v.x[i], y]),
-      states: { hover: { lineWidthPlus: color ? 0.5 : 1 } },
-      events: onPick ? { click() { onPick(ua); } } : {},
+      states: { hover: { lineWidthPlus: hl ? 0.6 : 0.9 } },
+      events: {
+        click(e) {
+          if (hl && onBin) onBin(v.starts[e.point.index], ua);
+          else if (!hl && onPick) onPick(ua);
+        },
+      },
     };
   });
   series.sort((a, b) => a.custom.hl - b.custom.hl);
   const verb = v.status === "b" ? "blocking" : "permitting";
+  const overlay = (chart, fade) => {
+    if (!labels) return;
+    const xa = chart.xAxis[0];
+    const items = chart.series.filter((s) => s.options.custom.hl && s.visible).map((s) => {
+      const pts = s.points.filter((p) => p.plotY != null && p.x >= xa.min && p.x <= xa.max);
+      const last = pts[pts.length - 1];
+      return { text: s.name, y: last ? last.plotY + chart.plotTop : chart.plotTop, color: ink, dash: s.options.custom.dash, width: 1.6, mono: true };
+    });
+    endLabels(chart, items, { fade, gap: 14 });
+  };
+  // labels start 32px into the right margin: make it wide enough for the longest name
+  const longest = Math.max(0, ...order.map((ua) => textWidth(ua, `600 11.5px ${css("--mono")}`)));
   return {
-    chart: { type: "line", zooming: { type: "x" } },
+    chart: {
+      type: "line", zooming: { type: "x" }, marginRight: labels ? Math.max(150, Math.ceil(32 + longest + 12)) : undefined,
+      events: {
+        load() { guardResetZoom(this); afterDraw(this, (ch) => { ch._ready = true; overlay(ch, true); }); },
+        render() { if (this._ready) overlay(this, false); },
+        // a click off the lines opens every site in the bin under the pointer
+        click(e) { if (onBin && e.xAxis && !this._resetClick) onBin(Math.min(Math.max(0, Math.floor(e.xAxis[0].value / v.W) * v.W), lastX - v.W), null); },
+      },
+    },
     xAxis: rankAxis(v.W, lastX),
-    yAxis: { min: 0, max: yMax, allowDecimals: false, title: { text: `Sites ${verb} the bot` } },
-    legend: { enabled: false },
+    yAxis: { min: 0, max: yMax, maxPadding: 0, allowDecimals: false, title: { text: `Sites ${verb} the bot` } },
+    // too narrow for direct labels: a legend of the highlighted bots instead, so the
+    // chart (and its PNG) still says which dash pattern is which bot
+    legend: labels ? { enabled: false } : { enabled: true, align: "left", verticalAlign: "top", margin: 6, symbolWidth: 24, alignColumns: false, itemDistance: 14, itemStyle: { fontFamily: css("--mono") } },
     tooltip: {
       shared: true,
       formatter() {
         const i = this.points[0].point.index;
+        const chart = this.points[0].series.chart;
         const pts = [...this.points].sort((a, b) => b.y - a.y);
         const hl = pts.filter((p) => p.series.options.custom.hl);
         const others = pts.filter((p) => !p.series.options.custom.hl).slice(0, 3);
         let s = `<div class="tt-h">Ranks ${rankRange(v.starts[i], v.W)}</div><div class="tt-sub">Sites ${verb} each bot</div>`;
-        for (const p of hl) s += ttRow(p.color, p.series.name, fmtInt(p.y), "", "line", true);
+        for (const p of hl) s += ttRow(ink, p.series.name, fmtInt(p.y), "", "line", true, p.series.options.custom.dash);
         if (others.length) {
           s += `<div class="tt-sub" style="margin-top:6px">Highest other bots</div>`;
           for (const p of others) s += ttRow(css("--context"), p.series.name, fmtInt(p.y), "", "line", true);
+        }
+        const hov = chart.hoverSeries;
+        if (hov && hov.options.custom) {
+          s += `<div class="tt-sub" style="margin-top:6px">${hov.options.custom.hl
+            ? `Click to open the sites ${verb} ${esc(hov.name)} here`
+            : `Click to highlight ${esc(hov.name)}`}</div>`;
         }
         return s;
       },
@@ -217,10 +357,9 @@ export function table2Element(t2) {
   return el("div", { class: "table-wrap fit" }, table);
 }
 
-/* ----------------------------------------------------------- Figure 2 color slots */
-// Up to five highlighted bots (five identity colors, none violet or teal, which
-// mean blocked and permitted elsewhere). A bot keeps its slot while it stays
-// selected, so adding or removing one never repaints the others.
+/* ----------------------------------------------------------- Figure 2 slots */
+// Up to five highlighted bots, each with a fixed dash pattern. A bot keeps its
+// slot while it stays selected, so adding or removing one never restyles the others.
 export class Slots {
   constructor(n = 5) { this.slots = new Array(n).fill(null); }
   set(list) { this.slots.fill(null); list.slice(0, this.slots.length).forEach((ua, i) => { this.slots[i] = ua; }); }
@@ -229,5 +368,5 @@ export class Slots {
   has(ua) { return this.slots.includes(ua); }
   full() { return !this.slots.includes(null); }
   entries() { return this.slots.map((ua, i) => [ua, i]).filter(([ua]) => ua); }
-  colorMap() { return new Map(this.entries().map(([ua, i]) => [ua, css(`--id-${i + 1}`)])); }
+  styleMap() { return new Map(this.entries().map(([ua, i]) => [ua, DASHES[i]])); }
 }
