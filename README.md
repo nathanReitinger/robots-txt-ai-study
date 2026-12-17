@@ -14,9 +14,10 @@ to 1,000,000.
   redrawn from the raw data, a look-up for any of the million sites, a browser for the
   sites that name a bot, a profile of each bot, findings beyond the article, and
   every file for download.
-- **Archive:** [zenodo.org/records/24838189](https://zenodo.org/records/24838189)
-  (doi:10.5281/zenodo.24838189), the record the article cites. The raw scan output is
-  there.
+- **Archive:** [doi:10.5281/zenodo.24837355](https://doi.org/10.5281/zenodo.24837355),
+  the DOI the article cites. It opens the newest version of the Zenodo record,
+  [zenodo.org/records/24838189](https://zenodo.org/records/24838189), which holds the
+  raw scan output.
 
 ## What is in this repository
 
@@ -84,8 +85,9 @@ The website needs no build step and no server: any static host works, as long as
 
 ## Adding the files to the Zenodo record
 
-The article cites <https://zenodo.org/records/24838189>, so the files go into that record, not into a
-new version: a new version would get a new link and DOI.
+The article cites doi:10.5281/zenodo.24837355. That DOI covers every version of the
+record and opens the newest one, <https://zenodo.org/records/24838189>, which is where
+the files went.
 
 ```bash
 make zenodo                  # writes zenodo_upload/ (git-ignored)
@@ -102,16 +104,18 @@ description box takes rich text), then publish. The link and DOI stay the same.
 
 Zenodo allows changing a published record's files only within 30 days of publication
 (this record was published on 4 December 2026), and the edit must be published within
-45 days. After that, file changes need a new version; the article's link keeps working
-and shows a notice that a newer version exists.
+45 days. After that, file changes need a new version. Give a new version the complete
+set of files, because the article's DOI will open it.
 
 ## Citation
 
-> Nathan Reitinger, "robots.txt", *Northwestern Journal of Technology and
-> Intellectual Property*.
+In Bluebook form:
 
-> Reitinger, N. (2026). *robots.txt* [Data set]. Zenodo.
-> https://doi.org/10.5281/zenodo.24838189
+> Nathan Reitinger, *robots.txt*, Nw. J. Tech. & Intell. Prop. (forthcoming).
+
+> Nathan Reitinger, *robots.txt*, Zenodo (Dec. 4, 2026),
+> https://doi.org/10.5281/zenodo.24837355 (robots.txt files of the Tranco top one
+> million websites, collected Nov.–Dec. 2024).
 
 [`CITATION.cff`](CITATION.cff) has both in machine-readable form. Domain ranks come
 from the [Tranco list](https://tranco-list.eu/); please also cite Le Pochat et al.,

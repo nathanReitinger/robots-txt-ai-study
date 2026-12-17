@@ -99,7 +99,7 @@ Sites whose domain in the raw scan output differs from the Tranco list (`rank`, 
 ## Raw scan output (Zenodo only)
 
 The raw files are too large for git and are in the Zenodo record the article cites,
-<https://zenodo.org/records/24838189>:
+<https://doi.org/10.5281/zenodo.24837355>:
 `<wave>_raw_scan_output.csv.gz` and `<wave>_tranco_<list>_<date>.csv.gz`. The raw
 output has one row per site and user-agent string (2024: 47,212,984 rows). Its status
 values map to the tidy data as follows:

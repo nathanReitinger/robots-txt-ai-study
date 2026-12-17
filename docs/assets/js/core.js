@@ -524,7 +524,8 @@ function buildHeader() {
 // journal in large and small caps (.sc). The article's volume, first page and
 // year are not known yet; add them to citeArticle and bibtex once it is out.
 const ZENODO_PUBLISHED = { bluebook: "Dec. 4, 2026", year: "2026", month: "dec" };
-const ZENODO_FALLBACK = { record: "https://zenodo.org/records/24838189", doi: "10.5281/zenodo.24838189" };
+// doi: the DOI printed in the article; it covers every version and opens the newest.
+const ZENODO_FALLBACK = { record: "https://zenodo.org/records/24838189", doi: "10.5281/zenodo.24837355" };
 export function citeArticle() {
   return ["Nathan Reitinger, ", el("i", { text: "robots.txt" }), ", ",
     el("span", { class: "sc", text: "Nw. J. Tech. & Intell. Prop." }), " (forthcoming)."];
@@ -532,7 +533,7 @@ export function citeArticle() {
 export function citeData(site) {
   const z = site ? site.zenodo : ZENODO_FALLBACK;
   return ["Nathan Reitinger, ", el("i", { text: "robots.txt" }), `, Zenodo (${ZENODO_PUBLISHED.bluebook}), `,
-    el("a", { href: z.record, text: z.record }),
+    el("a", { href: `https://doi.org/${z.doi}`, text: `https://doi.org/${z.doi}` }),
     " (robots.txt files of the Tranco top one million websites, collected Nov.–Dec. 2024)."];
 }
 export function bibtex(site) {
@@ -551,7 +552,7 @@ export function bibtex(site) {
   year         = {${ZENODO_PUBLISHED.year}},
   month        = ${ZENODO_PUBLISHED.month},
   doi          = {${z.doi}},
-  url          = {${z.record}},
+  url          = {https://doi.org/${z.doi}},
   note         = {robots.txt files of the Tranco top one million websites, collected November--December 2024}
 }`;
 }
@@ -582,7 +583,7 @@ function stampPage() {
 async function buildFooter() {
   const site = await loadSite().catch(() => null);
   const repo = site && site.github_repo ? `https://github.com/${site.github_repo}` : null;
-  const record = site ? site.zenodo.record : ZENODO_FALLBACK.record;
+  const record = `https://doi.org/${(site ? site.zenodo : ZENODO_FALLBACK).doi}`; // the article's link
   const bib = bibtex(site);
   const footer = el("footer", { class: "site-footer" },
     el("div", { class: "footer-scan" },

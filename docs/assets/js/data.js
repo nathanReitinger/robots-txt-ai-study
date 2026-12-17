@@ -14,8 +14,11 @@ async function main() {
   $("#bibtex").textContent = bib;
   $("#copy-bib").replaceWith(copyButton(() => bib, "Copy BibTeX"));
   $("#zenodo-meta").append(...[
+    el("dt", { text: "DOI" }), el("dd", {}, el("a", { href: `https://doi.org/${z.doi}`, text: z.doi }),
+      el("span", { class: "muted", text: " · in the article; opens the newest version" })),
     el("dt", { text: "Record" }), el("dd", {}, el("a", { href: z.record, text: z.record.replace("https://", "") })),
-    el("dt", { text: "DOI" }), el("dd", {}, el("a", { href: `https://doi.org/${z.doi}`, text: z.doi })),
+    z.version_doi ? el("dt", { text: "Version DOI" }) : null,
+    z.version_doi ? el("dd", {}, el("a", { href: `https://doi.org/${z.version_doi}`, text: z.version_doi })) : null,
     el("dt", { text: "License" }), el("dd", {}, el("a", { href: "https://creativecommons.org/licenses/by/4.0/", text: "CC BY 4.0" })),
     site.github_repo ? el("dt", { text: "Code" }) : null,
     site.github_repo ? el("dd", {}, el("a", { href: `https://github.com/${site.github_repo}`, text: `github.com/${site.github_repo}` })) : null,

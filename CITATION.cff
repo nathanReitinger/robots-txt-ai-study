@@ -6,9 +6,10 @@ authors:
   - family-names: Reitinger
     given-names: Nathan
 license: CC-BY-4.0
-# The Zenodo record the article cites (https://zenodo.org/records/24838189) and its DOI.
-doi: 10.5281/zenodo.24838189
-url: "https://zenodo.org/records/24838189"
+# The DOI the article cites. It covers every version of the Zenodo record and opens
+# the newest one (https://zenodo.org/records/24838189).
+doi: 10.5281/zenodo.24837355
+url: "https://doi.org/10.5281/zenodo.24837355"
 repository-code: "https://github.com/nathanReitinger/robots-txt-ai-study"
 keywords:
   - robots.txt

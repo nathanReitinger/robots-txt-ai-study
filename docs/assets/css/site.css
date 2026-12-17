@@ -494,3 +494,8 @@ th { background: var(--surface); }
   .scan-pill { font-size: 0.74rem; padding: 3px 9px 3px 8px; }
   .footer-scan { align-items: flex-start; }
 }
+
+/* hero meter: files that block no AI bot by name, in the permitted family */
+.meter span.m-silent { background: color-mix(in srgb, var(--permitted) 24%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--permitted) 55%, transparent); }
+.key.silent { background: color-mix(in srgb, var(--permitted) 24%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--permitted) 60%, transparent); }
+.hero-note { margin: 12px 0 0; font-size: 0.8rem; line-height: 1.45; color: var(--ink-3); }

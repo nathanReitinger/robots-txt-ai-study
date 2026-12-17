@@ -43,18 +43,26 @@ async function main() {
     const permitOnly = s.sites_mentioning_any - s.sites_blocking_any;
     const silent = s.robots_retrieved - s.sites_mentioning_any;
     const r = s.robots_retrieved;
+    // The headline asks what share permitted AI scrapers: the answer is the files
+    // that block none of the 56 AI bots by name (named none, or named some only to
+    // allow them). It and the blocking share add up to 100%.
+    const notBlocking = r - s.sites_blocking_any;
     $("#hero-figure").replaceChildren(
-      el("div", { class: "value num", text: fmtPct(s.sites_permitting_any / r) }),
-      el("div", { class: "label" }, `of the ${fmtInt(r)} robots.txt files retrieved explicitly permit at least one of the 56 AI bots. `,
-        el("strong", { text: fmtPct(s.sites_blocking_any / r) }), " block at least one, and ",
-        el("strong", { text: fmtPct(silent / r) }), " name none of them."),
-      el("div", { class: "meter", role: "img", "aria-label": `Blocks at least one AI bot ${fmtPct(s.sites_blocking_any / r)}, permits only ${fmtPct(permitOnly / r)}, names none ${fmtPct(silent / r)}` },
-        el("span", { class: "m-blocked", style: { width: `${(100 * s.sites_blocking_any) / r}%` } }),
-        el("span", { class: "m-permitted", style: { width: `${(100 * permitOnly) / r}%` } })),
+      el("div", { class: "value num", text: fmtPct(notBlocking / r) }),
+      el("div", { class: "label" }, `of the ${fmtInt(r)} websites whose robots.txt was retrieved did not block any of the 56 AI bots by name. `,
+        el("strong", { text: fmtPct(silent / r) }), " named none of them and ",
+        el("strong", { text: fmtPct(permitOnly / r) }), " named some only to allow them; ",
+        el("strong", { text: fmtPct(s.sites_blocking_any / r) }), " blocked at least one."),
+      el("div", { class: "meter", role: "img", "aria-label": `Did not block any AI bot by name ${fmtPct(notBlocking / r)}: named none ${fmtPct(silent / r)}, permit only ${fmtPct(permitOnly / r)}. Blocked at least one ${fmtPct(s.sites_blocking_any / r)}.` },
+        el("span", { class: "m-silent", style: { width: `${(100 * silent) / r}%` } }),
+        el("span", { class: "m-permitted", style: { width: `${(100 * permitOnly) / r}%` } }),
+        el("span", { class: "m-blocked", style: { width: `${(100 * s.sites_blocking_any) / r}%` } })),
       el("div", { class: "meter-legend" },
-        el("span", {}, el("i", { class: "key blocked" }), `Block ≥1 bot · ${fmtInt(s.sites_blocking_any)}`),
+        el("span", {}, el("i", { class: "key silent" }), `Name no AI bot · ${fmtInt(silent)}`),
         el("span", {}, el("i", { class: "key permitted" }), `Permit only · ${fmtInt(permitOnly)}`),
-        el("span", {}, el("i", { class: "key", style: { background: "var(--grid)", boxShadow: "inset 0 0 0 1px var(--border-strong)" } }), `Name no AI bot · ${fmtInt(silent)}`)));
+        el("span", {}, el("i", { class: "key blocked" }), `Block ≥1 bot · ${fmtInt(s.sites_blocking_any)}`)),
+      el("p", { class: "hero-note" }, "Counts only what a file says about AI bots by name: a file that shuts out every crawler with “User-agent: *” but names no AI bot counts as not blocking. ",
+        el("a", { href: "methods.html#definitions", text: "Definitions" }), "."));
 
     /* KPIs */
     const sb = ovB ? ovB.summary : null;
