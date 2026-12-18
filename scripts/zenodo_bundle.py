@@ -109,11 +109,19 @@ def gzip_file(src: Path, dest: Path, force: bool) -> str:
 
 
 def _inline(text: str) -> str:
-    t = html.escape(text, quote=False)
-    t = re.sub(r"`([^`]+)`", r"<code>\1</code>", t)
+    # Code spans are set aside first, so a placeholder URL in one (`http://<domain>`)
+    # does not become a link and a `*` in one does not start emphasis.
+    codes: list[str] = []
+
+    def keep(m: re.Match) -> str:
+        codes.append(m.group(1))
+        return f"\x00{len(codes) - 1}\x00"
+
+    t = re.sub(r"`([^`]+)`", keep, html.escape(text.replace("\x00", ""), quote=False))
     t = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", t)
     t = re.sub(r"(?<![*\w])\*([^*]+)\*(?![*\w])", r"<em>\1</em>", t)
-    return re.sub(r"(https?://[^\s<)]+)", r'<a href="\1">\1</a>', t)
+    t = re.sub(r"(https?://[^\s<)\x00]+)", r'<a href="\1">\1</a>', t)
+    return re.sub(r"\x00(\d+)\x00", lambda m: f"<code>{codes[int(m.group(1))]}</code>", t)
 
 
 def md_to_html(md: str) -> str:
@@ -204,6 +212,16 @@ def readme(site: dict, files: list[tuple[str, int, str]], missing_raw: list[tupl
         "derived table and every figure of the article from the raw scan output "
         "(`make all`), and checks the 90 numbers printed in the article (`make check`).",
         "",
+    ]
+    tidy = [f"`{n}`" for n, _, _ in files if n.endswith("_tidy_data.zip")]
+    if tidy:
+        lines += [
+            f"To run the website locally, unzip `code_and_site.zip` and {' and '.join(tidy)} into "
+            "the same folder (the tidy data fill `data/`, which the site's download links serve) "
+            "and run `make serve` there.",
+            "",
+        ]
+    lines += [
         "## Citation", "",
         f"{art['author']}, \"{art['title']}\", {art['venue']}.",
         "",

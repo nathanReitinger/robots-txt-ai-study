@@ -3,7 +3,6 @@
 
 const NAV = [
   ["index.html", "Overview"],
-  ["figures.html", "Paper figures"],
   ["explore.html", "Explore"],
   ["findings.html", "Findings"],
   ["data.html", "Data"],

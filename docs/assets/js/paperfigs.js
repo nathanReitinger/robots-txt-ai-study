@@ -1,6 +1,6 @@
-// The paper's Figures 1 and 2 as interactive cards, shared by the home page and
-// figures.html: ink lines that draw themselves in when scrolled into view,
-// direct labels, and drill-down (click a point to open the sites behind it).
+// The paper's Figures 1 and 2 as interactive cards for the home page: ink lines
+// that draw themselves in when scrolled into view, direct labels, and
+// drill-down (click a point to open the sites behind it).
 import {
   el, fetchJSON, loadUA, chartCard, registerRender, renderChart, segmented, fmtInt, fmtPct, dashLine, SCAN,
 } from "./core.js";

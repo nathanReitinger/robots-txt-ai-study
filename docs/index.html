@@ -4,10 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>robots.txt · AI bots and a million websites, late 2024</title>
-<meta name="description" content="Companion data site for the article robots.txt: which of the Tranco top million websites blocked or permitted 56 AI crawlers in robots.txt in November–December 2024. Interactive figures, a domain lookup, and the full dataset.">
+<meta name="description" content="Companion data site for the article robots.txt: which of the Tranco top million websites blocked or permitted 56 AI crawlers in robots.txt in November–December 2024. The paper's figures and tables, a domain lookup, and the full dataset.">
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/css/site.css">
 <script>try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<!-- Notes whether the reader scrolls or types while the page loads: home.js then leaves them where they are instead of re-jumping to a #hash. -->
+<script>window.__readerMoved=false;["wheel","touchmove","keydown","pointerdown"].forEach(function(t){addEventListener(t,function(){window.__readerMoved=true},{once:true,passive:true})});</script>
 <script defer src="https://cdn.jsdelivr.net/npm/highcharts@12.6.2/highcharts.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/highcharts@12.6.2/modules/exporting.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/highcharts@12.6.2/modules/offline-exporting.js"></script>
@@ -22,7 +24,7 @@
       <h1>In <span class="year-hl">late 2024</span>, what percentage of websites permitted AI scrapers?</h1>
       <p class="lede">In November and December 2024, the robots.txt file of every site on the Tranco top-million list was collected and checked for 56 AI crawler names. This site rebuilds the paper's figures and tables from that raw data, lets you look up any of the million sites, and publishes all of it for reuse.</p>
       <div class="hero-actions">
-        <a class="btn primary" href="figures.html">See the paper's figures</a>
+        <a class="btn primary" href="#paper">See the paper's figures and tables</a>
         <a class="btn" href="explore.html">Look up a website</a>
         <a class="btn" href="data.html">Download the data</a>
       </div>
@@ -33,16 +35,61 @@
   <div class="controls" id="wave-controls" aria-label="Dataset"></div>
   <div class="kpis" id="kpis"></div>
 
-  <section aria-labelledby="figs-h">
+  <section id="paper" aria-labelledby="figs-h">
     <div class="section-head">
       <div>
-        <h2 id="figs-h">The paper's figures, rebuilt from the raw scan</h2>
-        <p class="section-intro">Click any point to open the sites behind it: which sites sit in that stretch of the ranking, and what each one's robots.txt says about every AI bot.</p>
+        <h2 id="figs-h">The paper's figures and tables, rebuilt from the raw scan</h2>
+        <p class="section-intro">Every figure and table here is recomputed from the raw scan output: 47.2 million rows, one per site and AI user-agent string. <span id="paper-validation"></span> Click any point in a figure to open the sites behind it: which sites sit in that stretch of the ranking, and what each one's robots.txt says about every AI bot.</p>
       </div>
-      <a href="figures.html">Tables and all 56 strings →</a>
     </div>
+    <nav class="toc" aria-label="The paper's figures and tables">
+      <a href="#figure-1">Figure 1</a><a href="#figure-2">Figure 2</a><a href="#table-1">Table 1</a><a href="#table-2">Table 2</a><a href="#all-bots">All 56 strings</a>
+    </nav>
+
     <div id="fig1"></div>
     <div id="fig2"></div>
+
+    <section class="chart-card" id="table-1">
+      <header>
+        <div>
+          <h3>Table 1. The most and least blocked and permitted AI bots, by popularity tranche</h3>
+          <p class="subtitle">Number of sites in each tranche whose robots.txt blocks or permits each user agent. The top five per tranche are shown; the bottom band lists the five least common.</p>
+        </div>
+        <div class="tools" id="t1-tools"></div>
+      </header>
+      <div id="t1-body"><div class="loading">Loading…</div></div>
+      <ol class="footnotes" id="t1-notes"></ol>
+      <details class="more"><summary>Show the table as printed in the paper</summary>
+        <img class="published-img" src="assets/img/paper-table-1.png" alt="Table 1 as printed in the paper" loading="lazy" width="1222" height="1586">
+      </details>
+    </section>
+
+    <section class="chart-card" id="table-2">
+      <header>
+        <div>
+          <h3>Table 2. robots.txt coverage by popularity tranche</h3>
+          <p class="subtitle">Files retrieved, and files that mention, block or permit at least one AI bot. Percentages in parentheses.</p>
+        </div>
+        <div class="tools" id="t2-tools"></div>
+      </header>
+      <div id="t2-body"><div class="loading">Loading…</div></div>
+      <ol class="footnotes" id="t2-notes"></ol>
+      <details class="more"><summary>Show the table as printed in the paper</summary>
+        <img class="published-img" src="assets/img/paper-table-2.png" alt="Table 2 as printed in the paper" loading="lazy" width="1192" height="620">
+      </details>
+    </section>
+
+    <section class="chart-card" id="all-bots">
+      <header>
+        <div>
+          <h3>All 56 user-agent strings</h3>
+          <p class="subtitle">Table 1 extended to every string the scan searched for. Select a column header to sort.</p>
+        </div>
+        <div class="tools" id="ua-tools"></div>
+      </header>
+      <div id="ua-body" class="table-scroll" style="max-height:600px"><div class="loading">Loading…</div></div>
+      <p class="caption">Mentioned = the string appears in the file. Blocked = the robots.txt parser says that user agent may not fetch the site root (<code>/</code>); permitted = it may. The by-tranche columns count sites in each tranche.</p>
+    </section>
   </section>
 
   <section aria-label="One million websites, one dot each">

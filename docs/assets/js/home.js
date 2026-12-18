@@ -3,6 +3,7 @@ import {
   countUp, attachSuggest, motionOK,
 } from "./core.js";
 import { figure1Card, figure2Card } from "./paperfigs.js";
+import { paperTables } from "./papertables.js";
 import { dotMap, topWall } from "./viz.js";
 
 initPage();
@@ -24,11 +25,32 @@ async function main() {
   // One scan: its dates are already in the header and under the heading.
   $("#wave-controls").hidden = site.waves.length < 2;
 
-  /* ------------------------------------------------ the paper's figures */
+  /* ------------------------------------------------ the paper's figures and tables */
   const f1 = figure1Card({ wave, height: 400 });
   const f2 = figure2Card({ wave, height: 440 });
   $("#fig1").append(f1.card);
   $("#fig2").append(f2.card);
+  const tables = paperTables({ site, wave });
+  if (site.validation) {
+    const v = site.validation;
+    $("#paper-validation").textContent = `${v.n_values_matching} of the ${v.n_values_checked} numbers printed in the paper are reproduced exactly.`;
+  }
+  // A link to one figure or table (old figures.html links redirect here with their
+  // hash) lands before the content above it has its height. Go there again once
+  // everything above it is drawn, but not if the reader has already scrolled or
+  // typed (an inline script in index.html notes that from the first moment), and
+  // not when the browser is putting back an earlier scroll position (reload,
+  // back/forward).
+  const jumpToHash = () => {
+    const nav = performance.getEntriesByType?.("navigation")?.[0];
+    if (window.__readerMoved || (nav && (nav.type === "reload" || nav.type === "back_forward"))) return;
+    let id = "";
+    try { id = decodeURIComponent(location.hash.slice(1)); } catch { return; }
+    const target = id && document.getElementById(id);
+    if (target) target.scrollIntoView();
+  };
+  // A figure that cannot load says so in its own card.
+  const drawFigure = (f) => f.draw().catch((e) => showError(f.card.querySelector(".chart-body") || f.card, e));
 
   /* ------------------------------------------------ look up, with suggestions */
   const lookupInput = $("#lookup-form input");
@@ -122,7 +144,7 @@ async function main() {
     el("article", { class: "card" },
       el("h3", { text: "The article" }),
       el("p", {}, el("cite", { text: site.article.title }), ` by ${site.article.author}, ${site.article.venue}. The paper analyses the 2024 scan; every figure and table it prints is rebuilt on this site.`),
-      el("a", { href: "figures.html", text: "Paper figures →" })),
+      el("a", { href: "#paper", text: "The figures and tables ↑" })),
     el("article", { class: "card" },
       el("h3", {}, "Reproduction check ", v && v.all_values_match ? el("span", { class: "badge ok", text: "✓ all match" }) : null),
       el("p", { text: v ? `${v.n_values_matching} of ${v.n_values_checked} numbers printed in the paper are recomputed exactly from the raw data by the pipeline in the repository.${v.order_notes ? " One table prints two rows in a different order; the counts match." : ""}` : "Validation results are not available." }),
@@ -132,11 +154,14 @@ async function main() {
       el("p", { text: "Every site on the Tranco top-million list was visited, and its robots.txt was checked for 56 AI user-agent strings. The methods page defines blocking and permitting and lists the caveats." }),
       el("a", { href: "methods.html", text: "Methods →" })));
 
-  await draw();
-  f1.draw();
-  f2.draw();
+  // If the headline numbers cannot load, say so there (or under the findings, if
+  // the hero is already drawn) and still draw the paper's figures and tables.
+  await draw().catch((e) => showError($("#hero-figure .loading") ? $("#hero-figure") : $("#findings-cards"), e));
+  const paper = Promise.allSettled([drawFigure(f1), drawFigure(f2), tables.draw()]);
   dotMap($("#dot-map"), { wave }).catch((e) => showError($("#dot-map"), e));
   topWall($("#wall"), { wave }).catch((e) => showError($("#wall"), e));
+  await paper;
+  jumpToHash();
 }
 
 main().catch((e) => showError($("#main"), e));

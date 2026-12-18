@@ -6,7 +6,7 @@ article cites (https://doi.org/10.5281/zenodo.24837355).
   Summary:    https://creativecommons.org/licenses/by/4.0/
 
 This covers:
-  data/                 tidy data and derived tables for each scan
+  data/                 tidy data and derived tables for the 2024 scan
   config/               the user-agent list, scan metadata and published values
   docs/data/            the JSON files the website reads
   docs/assets/img/      images of the article's figures and tables

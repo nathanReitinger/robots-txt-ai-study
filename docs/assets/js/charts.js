@@ -1,5 +1,5 @@
 // Builders for the paper's figures and tables, in ink: black lines on light
-// pages, white on dark. Used by the home page and figures.html (paperfigs.js).
+// pages, white on dark. Used by the home page (paperfigs.js, papertables.js).
 import { el, css, fmtInt, fmtCompact, rankRange, esc, swatch, afterDraw, DASH } from "./core.js";
 
 export const PAPER_HIGHLIGHT = ["GPTBot", "CCBot", "Google-Extended", "ChatGPT-User", "PetalBot"];
