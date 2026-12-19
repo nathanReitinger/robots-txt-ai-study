@@ -15,6 +15,9 @@ ROOT = Path(__file__).resolve().parent.parent
 CONFIG = ROOT / "config"
 DATA = ROOT / "data"
 DOCS_DATA = ROOT / "docs" / "data"
+# Where the raw inputs go when downloaded from Zenodo, under their Zenodo names
+# (git-ignored; see wave_input).
+RAW_DIR = DATA / "raw"
 
 # Popularity tranches used in the paper (Table 1 / Table 2), following
 # Englehardt & Narayanan (2016). Labels are kept exactly as published.
@@ -69,6 +72,40 @@ def resolve_input(path_str: str) -> Path | None:
     if gz.exists():
         return gz
     return None
+
+
+def zenodo_raw_names(w: dict) -> dict[str, str]:
+    """The names a wave's raw inputs have on Zenodo (scripts/zenodo_bundle.py uses them)."""
+    t = w["tranco"]
+    return {"compiled_csv": f"{w['id']}_raw_scan_output.csv.gz",
+            "tranco_csv": f"{w['id']}_tranco_{t['list_id']}_{t['list_date']}.csv.gz"}
+
+
+def wave_input(w: dict, key: str) -> Path | None:
+    """A raw input of a wave: the file config/waves.json points at (or its .gz), else the
+    copy downloaded from Zenodo into data/raw/ under its Zenodo name (gzipped or not)."""
+    p = resolve_input(w["inputs"][key])
+    if p:
+        return p
+    name = zenodo_raw_names(w)[key]
+    return resolve_input(str(RAW_DIR / name.removesuffix(".gz")))
+
+
+def wave_input_hint(w: dict) -> str:
+    """Where wave_input looks, for messages."""
+    return (f"{' and '.join(w['inputs'].values())} (as config/waves.json says), or "
+            f"{' and '.join('data/raw/' + n for n in zenodo_raw_names(w).values())} (as on Zenodo)")
+
+
+def wave_inputs_missing(w: dict) -> str | None:
+    """None if every raw input of the wave is found; else what is missing, for messages."""
+    names = zenodo_raw_names(w)
+    missing = [k for k in w["inputs"] if wave_input(w, k) is None]
+    if not missing:
+        return None
+    if len(missing) == len(w["inputs"]):
+        return "no raw inputs"
+    return "raw input missing: " + ", ".join(names[k] for k in missing)
 
 
 def wave_dir(wave_id: str) -> Path:
@@ -137,11 +174,12 @@ def write_json(obj, path: Path, compact: bool = True) -> None:
         f.write("\n")
 
 
-def human_bytes(n: int) -> str:
+def human_bytes(n: float) -> str:
+    """Decimal units (1 MB = 1,000,000 bytes), as Zenodo shows file sizes."""
     for unit in ["B", "KB", "MB", "GB"]:
-        if n < 1024 or unit == "GB":
+        if unit == "GB" or round(n, 1) < 1000:  # 999,950 B is "1.0 MB", not "1000.0 KB"
             return f"{n:.0f} {unit}" if unit == "B" else f"{n:.1f} {unit}"
-        n /= 1024
+        n /= 1000
     return f"{n:.1f} GB"
 
 

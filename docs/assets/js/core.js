@@ -849,7 +849,7 @@ export function citeData(site) {
   const z = site ? site.zenodo : ZENODO_FALLBACK;
   return ["Nathan Reitinger, ", el("i", { text: "robots.txt" }), `, Zenodo (${ZENODO_PUBLISHED.bluebook}), `,
     el("a", { href: `https://doi.org/${z.doi}`, text: `https://doi.org/${z.doi}` }),
-    " (robots.txt files of the Tranco top one million websites, collected Nov.–Dec. 2024)."];
+    " (data on what the robots.txt files of the Tranco top one million websites said about 56 AI user-agent strings, Nov.–Dec. 2024)."];
 }
 export function bibtex(site) {
   const z = site ? site.zenodo : ZENODO_FALLBACK;
@@ -868,7 +868,7 @@ export function bibtex(site) {
   month        = ${ZENODO_PUBLISHED.month},
   doi          = {${z.doi}},
   url          = {https://doi.org/${z.doi}},
-  note         = {robots.txt files of the Tranco top one million websites, collected November--December 2024}
+  note         = {Data on what the robots.txt files of the Tranco top one million websites said about 56 AI user-agent strings, November--December 2024}
 }`;
 }
 export function copyButton(getText, label = "Copy") {

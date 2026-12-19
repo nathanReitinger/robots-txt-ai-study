@@ -5,6 +5,8 @@ Input  (raw, produced by the original scraper + real_a_best.py):
         tranco_target, final_destination, bot, path,
         bot_listed_specifically, allowed_disallowed_to_scrape, rank
   * Tranco list   - rank,domain  (or id,url with a header)
+  Both are read where config/waves.json points (or a .gz copy there), or from data/raw/
+  under the names they have on Zenodo (see common.wave_input).
 
 Output (data/<wave>/):
   * sites.csv.gz            one row per Tranco rank (1..1,000,000)
@@ -34,9 +36,9 @@ import pyarrow.compute as pc
 import pyarrow.csv as pv
 import pyarrow.parquet as pq
 
-from common import (RAW_STATUS_MAP, ROOT, load_user_agents, resolve_input,
-                    sha256_of, tranche_of, wave_config, wave_dir, write_csv_gz,
-                    write_json)
+from common import (RAW_STATUS_MAP, ROOT, load_user_agents, sha256_of,
+                    tranche_of, wave_config, wave_dir, wave_input, wave_input_hint,
+                    write_csv_gz, write_json)
 
 COLS = ["tranco_target", "final_destination", "bot", "path",
         "bot_listed_specifically", "allowed_disallowed_to_scrape", "rank"]
@@ -115,11 +117,11 @@ def main():
     args = ap.parse_args()
 
     cfg = wave_config(args.wave)
-    compiled = resolve_input(cfg["inputs"]["compiled_csv"])
-    tranco_path = resolve_input(cfg["inputs"]["tranco_csv"])
+    compiled = wave_input(cfg, "compiled_csv")
+    tranco_path = wave_input(cfg, "tranco_csv")
     if compiled is None or tranco_path is None:
         print(f"[{args.wave}] raw inputs not found: compiled={compiled} tranco={tranco_path}")
-        print("  -> skipping. Put the files where config/waves.json points (or a .gz copy).")
+        print(f"  -> skipping. Put them at {wave_input_hint(cfg)}.")
         sys.exit(2)
 
     t0 = time.time()

@@ -53,16 +53,27 @@ ua.query("status == 'blocked'").user_agent.value_counts().head()
 Requires Python 3.10+.
 
 ```bash
-python3 -m pip install -r requirements.txt
+python3 -m venv .venv && source .venv/bin/activate
+python -m pip install -r requirements.txt
 make check      # rebuilds Tables 1-2 and Figures 1-2 from data/2024 and compares 90 published values
 make derived    # rebuilds all derived tables and the website's data from the tidy data (~15 s)
 make serve      # previews the website at http://localhost:8000
 ```
 
-To rebuild the tidy data from the raw scan output, download the raw files from
-Zenodo, point `inputs` in [`config/waves.json`](config/waves.json) at them (by
-default `../data/`, beside this repository; `.gz` files are accepted) and run
-`make all`. `build_meta.json` records the SHA-256 of the inputs used.
+To rebuild the tidy data from the raw scan output, download the two raw files from
+Zenodo into `data/raw/` (git-ignored), as they are, and run `make all`:
+
+```bash
+mkdir -p data/raw
+curl -fL --retry 3 -o data/raw/2024_raw_scan_output.csv.gz https://zenodo.org/records/24838189/files/2024_raw_scan_output.csv.gz
+curl -fL --retry 3 -o data/raw/2024_tranco_93JZ2_2024-10-22.csv.gz https://zenodo.org/records/24838189/files/2024_tranco_93JZ2_2024-10-22.csv.gz
+make all        # rebuilds data/2024 from them, then everything else
+```
+
+Copies elsewhere work too: point `inputs` in [`config/waves.json`](config/waves.json)
+at them (by default `../data/`, beside this repository; `.gz` files are accepted).
+Without the raw files, `make all` rebuilds from the tidy data and says so.
+`build_meta.json` records the SHA-256 of the inputs used.
 
 All 90 numbers printed in the article are reproduced. Two notes from the rebuild:
 
@@ -97,11 +108,18 @@ make zenodo ARGS=--skip-raw  # quick test without the raw files
 
 This gzips the raw scan output and the Tranco list, zips the tidy data and the code,
 and writes a `README.md`, a codebook and `SHA256SUMS.txt`, all in
-`zenodo_upload/files/`. On Zenodo, open the record and choose **Edit**. Under
-**Files**, choose **Edit published files**, remove the placeholder `readme.md`, and
-upload every file in `files/`. Replace the description with
-`zenodo_upload/description.html` (open it in a browser and copy it; Zenodo's
-description box takes rich text), then publish. The link and DOI stay the same.
+`zenodo_upload/files/`. The zips hold only the files git tracks, so commit first: the
+script warns about uncommitted changes and names any file it leaves out because git
+does not track it. It also prints each file's MD5. On
+Zenodo, open the record and choose **Edit**. Under **Files**, choose **Edit published
+files**. Zenodo will not take a file under a name the record already holds, so first
+delete every file there that is not in `files/` or whose MD5 (the record page shows
+it) differs from the new one, then upload the files from `files/` that the record no
+longer holds. Replace the description with `zenodo_upload/description.html` (open it
+in a browser and copy it; Zenodo's description box takes rich text), then publish.
+The link and DOI stay the same. A bundle that lacks any of the record's files (made
+with `--skip-raw`, or without the raw files or a scan's tidy data) is for checking
+only: the script says so and prints no upload steps.
 
 Zenodo allows changing a published record's files only within 30 days of publication
 (this record was published on 4 December 2026), and the edit must be published within
@@ -115,8 +133,8 @@ In Bluebook form:
 > Nathan Reitinger, *robots.txt*, Nw. J. Tech. & Intell. Prop. (forthcoming).
 
 > Nathan Reitinger, *robots.txt*, Zenodo (Dec. 4, 2026),
-> https://doi.org/10.5281/zenodo.24837355 (robots.txt files of the Tranco top one
-> million websites, collected Nov.–Dec. 2024).
+> https://doi.org/10.5281/zenodo.24837355 (data on what the robots.txt files of the
+> Tranco top one million websites said about 56 AI user-agent strings, Nov.–Dec. 2024).
 
 [`CITATION.cff`](CITATION.cff) has both in machine-readable form. Domain ranks come
 from the [Tranco list](https://tranco-list.eu/); please also cite Le Pochat et al.,

@@ -1,7 +1,10 @@
 cff-version: 1.2.0
 message: "If you use this data or code, please cite the article and the dataset."
-title: "robots.txt and AI bots: one million websites (data and code)"
+title: "robots.txt"
+abstract: "For each of the Tranco top one million websites, which of 56 user-agent strings of AI crawlers and agents its robots.txt file named, blocked or permitted in November–December 2024, with the code that rebuilds the article's tables and figures."
 type: dataset
+# The Zenodo record's publication date.
+date-released: "2026-12-04"
 authors:
   - family-names: Reitinger
     given-names: Nathan

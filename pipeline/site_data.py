@@ -40,10 +40,13 @@ SITE_CONFIG = {
     },
     # Zenodo. The article prints the DOI that covers every version of the record
     # (10.5281/zenodo.24837355); it always opens the newest version, records/24838189,
-    # which holds the files. "version_doi" is that version's own DOI.
+    # which holds the files. "version_doi" is that version's own DOI. "published" is the
+    # record's publication date, which gives the dataset citation its year (the Zenodo
+    # bundle uses it; the site's citations take theirs from ZENODO_PUBLISHED in core.js).
     "zenodo": {"record": "https://zenodo.org/records/24838189",
                "doi": "10.5281/zenodo.24837355",
-               "version_doi": "10.5281/zenodo.24838189"},
+               "version_doi": "10.5281/zenodo.24838189",
+               "published": "2026-12-04"},
     # GitHub repository (owner/name); used for the footer, Data and Methods links.
     "github_repo": "nathanReitinger/robots-txt-ai-study",
 }

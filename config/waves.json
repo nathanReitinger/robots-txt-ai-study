@@ -1,5 +1,5 @@
 {
-  "_comment": "The scan(s) the pipeline builds. 'inputs' point at the raw files produced by the original scraper. Paths are resolved relative to the repository root unless absolute; .gz versions are accepted. Raw inputs are NOT committed to git (they are deposited on Zenodo).",
+  "_comment": "The scan(s) the pipeline builds. 'inputs' point at the raw files produced by the original scraper. Paths are resolved relative to the repository root unless absolute; .gz versions are accepted. Raw inputs are NOT committed to git (they are deposited on Zenodo); the copies downloaded from Zenodo also work if put, as downloaded, in data/raw/.",
   "waves": [
     {
       "id": "2024",

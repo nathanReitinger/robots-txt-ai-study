@@ -113,15 +113,18 @@ Disallow: /              <span class="muted">→ not counted: no AI bot is named
   <section id="reproduce" aria-labelledby="reproduce-h">
     <h2 id="reproduce-h">Reproduce it</h2>
     <div class="prose">
-      <p>Everything on this site is rebuilt from the raw scan output and the Tranco list with one command. Get both from the <a href="https://doi.org/10.5281/zenodo.24837355">Zenodo record</a>, put them where <code>config/waves.json</code> expects them (gzipped copies work), then:</p>
+      <p>Everything on this site is rebuilt from the raw scan output and the Tranco list with one command. Both are in the <a href="https://doi.org/10.5281/zenodo.24837355">Zenodo record</a>: download them, as they are, into the repository's <code>data/raw/</code> folder, then run <code>make all</code>:</p>
       <pre><code>git clone <span id="repo-url">https://github.com/nathanReitinger/robots-txt-ai-study</span>
 cd robots-txt-ai-study
-python -m venv .venv &amp;&amp; source .venv/bin/activate
-pip install -r requirements.txt
+mkdir -p data/raw
+curl -fL --retry 3 -o data/raw/2024_raw_scan_output.csv.gz https://zenodo.org/records/24838189/files/2024_raw_scan_output.csv.gz
+curl -fL --retry 3 -o data/raw/2024_tranco_93JZ2_2024-10-22.csv.gz https://zenodo.org/records/24838189/files/2024_tranco_93JZ2_2024-10-22.csv.gz
+python3 -m venv .venv &amp;&amp; source .venv/bin/activate
+python -m pip install -r requirements.txt
 make all     # tidy data, checks, paper figures and tables, findings, site data
 make check   # compare with every number printed in the paper
 make serve   # preview the site at http://127.0.0.1:8000</code></pre>
-      <p><code>make all</code> takes about a minute for the 2024 scan on a laptop. It stops with an error if a data check fails or if a recomputed number no longer matches the paper.</p>
+      <p><code>make all</code> takes a few minutes for the 2024 scan on a laptop, most of it spent reading the 47 million rows of the raw file. It stops with an error if a data check fails or if a recomputed number no longer matches the paper. Without the raw files, it rebuilds from the tidy data in the repository instead, and says so.</p>
     </div>
   </section>
 </main>
