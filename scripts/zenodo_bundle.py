@@ -9,7 +9,8 @@ Zenodo records hold a flat list of files (no folders). The bundle has two parts:
   README.md                         the same description, as a file in the deposit
   CODEBOOK.md                       column-by-column documentation (data/README.md, with
                                     its links pointed at the record's files)
-  <wave>_raw_scan_output.csv.gz     the scraper's compiled output, one row per site x UA
+  <wave>_raw_scan_output.csv.gz     the scraper's compiled output, one row per retrieved
+                                    robots.txt x user-agent string
   <wave>_tranco_<id>_<date>.csv.gz  the Tranco list the scan used
   <wave>_tidy_data.zip              data/<wave>/: sites, site x UA rows, derived tables
   user_agents.csv, waves.json, published_values.json
@@ -217,10 +218,10 @@ def readme(site: dict, files: list[tuple[str, int, str]], missing: list[tuple[st
         f"Data and code for the article *{art['title']}* by {art['author']}, "
         f"{art['venue']}.",
         "",
-        "Every site on the Tranco top-million list was visited and its robots.txt file was "
-        "checked for 56 user-agent strings of AI crawlers and agents. For each site and string "
-        "the data records whether the file names the bot and, if so, whether the bot may fetch "
-        "the site's root page (`/`).",
+        "The scan requested the robots.txt file of every site on the Tranco top-million list "
+        "and checked each file it retrieved for 56 user-agent strings of AI crawlers and agents. "
+        "For each site and string the data records whether the file names the string and, if so, "
+        "whether that user agent may fetch the site's root page (`/`).",
         "",
     ]
     if repo:
@@ -346,7 +347,7 @@ def main():
         names = zenodo_raw_names(w)
         raw_targets = [
             ("compiled_csv", names["compiled_csv"],
-             f"{w['label']}: the scraper's compiled output, one row per site and user-agent string (gzip)."),
+             f"{w['label']}: the scraper's compiled output, one row per retrieved robots.txt file and user-agent string (gzip)."),
             ("tranco_csv", names["tranco_csv"],
              f"{w['label']}: the Tranco list the scan used (rank, domain; gzip)."),
         ]

@@ -92,7 +92,7 @@ export async function dotMap(host, { wave = SCAN.year } = {}) {
   const readout = el("div", { class: "dm-readout", "aria-live": "polite" });
   const card = el("section", { class: "chart-card viz-card", id: "dot-map" },
     vizHeader("One million websites, one dot each",
-      "Every site on the Tranco list, 1,000 ranks to a row from the most popular at the top. Ink shows what its robots.txt said about the 56 AI bots: the stronger the ink, the more bots it blocks.",
+      "Every site on the Tranco list, 1,000 ranks to a row from the most popular at the top. Ink shows what its robots.txt said about the 56 AI user-agent strings: the stronger the ink, the more of them it blocks.",
       [bCSV, bPNG]),
     el("div", { class: "chart-controls" }, el("div", { class: "control" }, el("span", { text: "Within each row" }), seg),
       el("span", { class: "fig-hint", text: "Hover to read any site; click to open its row of 1,000 sites." })),
@@ -449,7 +449,7 @@ export async function galaxy(host, { wave = SCAN.year } = {}) {
   box.append(base, over, tip, live);
   const card = el("section", { class: "chart-card viz-card", id: "galaxy-card" },
     vizHeader("Every site that blocks an AI bot, one dot each",
-      "Across: the site's Tranco rank. Up: how many of the 56 bots its robots.txt blocks, so each row of dots is one list length. A dense run along a row can be a single blocklist shared by many sites.",
+      "Across: the site's Tranco rank. Up: how many of the 56 AI user-agent strings its robots.txt blocks, so each row of dots is one list length. A dense run along a row can be a single blocklist shared by many sites.",
       [bCSV, bPNG]),
     el("div", { class: "chart-controls" }, el("div", { class: "control" }, el("span", { text: "Rank axis" }), seg),
       el("span", { class: "fig-hint", text: "Hover a dot (or use the arrow keys) to light up every site that blocks exactly the same bots. Click or press Enter to open the site." })),

@@ -1,6 +1,6 @@
 // Drill-down: a drawer that slides over the page with the sites behind a point
 // on a chart (a bin of ranks) or a single site, and what each site's robots.txt
-// says about the 56 AI bots. Opened from Figures 1 and 2, the dot map, the
+// says about the 56 AI user-agent strings. Opened from Figures 1 and 2, the dot map, the
 // top-100 wall and the galaxy.
 import {
   el, css, esc, fmtInt, fmtPct, loadUA, fetchJSON, loadStatus, loadExplorer, rowsInRange, rankChunk,
@@ -317,7 +317,7 @@ export function openBin({ wave = SCAN.year, start, width, ua = null, status = "b
   view({
     kicker: [el("span", { text: `${fmtInt(width)}-rank bin` }), ua ? el("span", { class: "chip blocked", text: ua }) : null, el("span", { text: `${SCAN.year} scan` })],
     title: `Ranks ${fmtInt(lo)}–${fmtInt(hi)}`,
-    sub: ua ? `The sites in this bin whose robots.txt files ${verb} ${ua}.` : `What the robots.txt files of these ${fmtInt(hi - lo + 1)} sites say about the 56 AI bots.`,
+    sub: ua ? `The sites in this bin whose robots.txt files ${verb} ${ua}.` : `What the robots.txt files of these ${fmtInt(hi - lo + 1)} sites say about the 56 AI user-agent strings.`,
     backLabel: `ranks ${fmtInt(lo)}–${fmtInt(hi)}`,
     render: () => renderBin({ wave, lo, hi, ua, status }),
   }, pushIfOpen());
@@ -405,7 +405,7 @@ async function renderSite(wave, rank, v) {
   (b.length || p.length) ? el("p", { class: "small muted", style: { margin: "8px 0 0" }, text: "One cell per AI bot, the most-blocked bot on the left. Tall ink bar = blocked; short gray bar = permitted." })
     : el("p", { class: "small muted", style: { margin: "8px 0 0" } }, s === 0
       ? "The site returned no robots.txt file when it was visited."
-      : "The file names none of the 56 AI user agents. Rules written for every crawler (User-agent: *) still apply to AI bots, but the study counts only rules that name them.")));
+      : "The file names none of the 56 AI user-agent strings. Rules written for every crawler (User-agent: *) still apply to AI bots, but the study counts only rules that name them.")));
   if (b.length) out.push(sec(`Blocks ${b.length}`, el("div", { class: "chips" }, b.map((i) => c.ua.order[i]).sort((x, y) => c.colOf[c.ua.order.indexOf(x)] - c.colOf[c.ua.order.indexOf(y)]).map((n) => chip(n, "blocked")))));
   if (p.length) out.push(sec(`Permits ${p.length}`, el("div", { class: "chips" }, p.map((i) => c.ua.order[i]).map((n) => chip(n, "permitted")))));
   out.push(sec("Read the file", el("div", { class: "dr-links" },

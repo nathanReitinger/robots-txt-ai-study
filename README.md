@@ -3,12 +3,12 @@
 Data, code and website for the article **"robots.txt"** by Nathan Reitinger
 (*Northwestern Journal of Technology and Intellectual Property*).
 
-In November and December 2024 the robots.txt file of every site on the Tranco
-top-million list was collected and checked for 56 user-agent strings of AI crawlers
-and agents. Of the 843,089 files retrieved, 94.3% name none of them; 4.3% block at
-least one and 2.1% permit at least one. Popular sites block far more often: 18.6% of
-the top 99 sites with a file block an AI bot, against 3.9% of those ranked 100,000
-to 1,000,000.
+In November and December 2024 a scan requested the robots.txt file of every site on
+the Tranco top-million list and checked the 843,089 files it retrieved for 56
+user-agent strings of AI crawlers and agents. Of those files, 94.3% name none of
+them; 4.3% block at least one and 2.1% permit at least one. Popular sites block far
+more often: 18.6% of the top 99 sites with a file block an AI bot, against 3.9% of
+those ranked 100,000 to 1,000,000.
 
 - **Website:** <https://nathanreitinger.github.io/robots-txt-ai-study/>. It has the article's figures and tables
   redrawn from the raw data, a look-up for any of the million sites, a browser for the
@@ -35,7 +35,8 @@ to 1,000,000.
 `data/2024/sites.csv.gz` has one row per site on the Tranco list (list `93JZ2`,
 22 October 2024): its rank, popularity band, whether a robots.txt was retrieved and
 from which URL, and which of the 56 strings the file blocks or permits.
-`site_user_agent.csv.gz` has the same information as one row per site and named bot.
+`site_user_agent.csv.gz` lists the blocked and permitted strings in long form: one row
+per site and string its file names.
 `derived/` holds the article's Table 1, Table 2 and the data behind Figures 1 and 2,
 plus the findings on the website. See the [codebook](data/README.md) for every
 column and the exact definitions (case-sensitive substring matching; `User-agent: *`

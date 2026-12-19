@@ -93,7 +93,7 @@ async function main() {
     const notes = [];
     if (found.domain !== typed) notes.push(`Showing ${found.domain}: the list ranks registrable domains, so “${typed}” was matched to it.`);
     if (elsewhere) notes.push(`The visit redirected, so the robots.txt came from ${host}. The scan recorded that file for ${found.domain}.`);
-    if (retrieved && !b.length && !p.length) notes.push("This robots.txt names none of the 56 AI user agents. Rules written for all crawlers (User-agent: *) still apply to AI bots, but the study does not count them.");
+    if (retrieved && !b.length && !p.length) notes.push("This robots.txt names none of the 56 AI user-agent strings. Rules written for all crawlers (User-agent: *) still apply to AI bots, but the study does not count them.");
     return el("div", { class: "result-card" },
       el("div", { class: "r-head" }, el("span", { class: "r-domain", text: found.domain }), badge),
       el("dl", {}, rows),

@@ -69,8 +69,8 @@ async function main() {
     const silent = s.robots_retrieved - s.sites_mentioning_any;
     const r = s.robots_retrieved;
     // The headline asks what share permitted AI scrapers: the answer is the files
-    // that block none of the 56 AI bots by name (named none, or named some only to
-    // allow them). It and the blocking share add up to 100%.
+    // that block none of the 56 AI user-agent strings by name (named none, or named
+    // some only to allow them). It and the blocking share add up to 100%.
     const notBlocking = r - s.sites_blocking_any;
     // The number counts up, so screen readers (the hero is a live region) get the
     // final figure from a hidden copy instead of every step of the count.
@@ -78,7 +78,7 @@ async function main() {
     $("#hero-figure").replaceChildren(
       el("span", { class: "sr-only", text: `${fmtPct(notBlocking / r)} ` }),
       heroValue,
-      el("div", { class: "label" }, `of the ${fmtInt(r)} websites whose robots.txt was retrieved did not block any of the 56 AI bots by name. `,
+      el("div", { class: "label" }, `of the ${fmtInt(r)} websites whose robots.txt was retrieved did not block any of the 56 AI user-agent strings by name. `,
         el("strong", { text: fmtPct(silent / r) }), " named none of them and ",
         el("strong", { text: fmtPct(permitOnly / r) }), " named some only to allow them; ",
         el("strong", { text: fmtPct(s.sites_blocking_any / r) }), " blocked at least one."),

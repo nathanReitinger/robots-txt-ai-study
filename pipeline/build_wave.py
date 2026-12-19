@@ -1,7 +1,7 @@
 """Build the tidy, validated dataset for one measurement wave.
 
 Input  (raw, produced by the original scraper + real_a_best.py):
-  * compiled CSV  - one row per (site x user-agent string), columns
+  * compiled CSV  - one row per (retrieved site x user-agent string), columns
         tranco_target, final_destination, bot, path,
         bot_listed_specifically, allowed_disallowed_to_scrape, rank
   * Tranco list   - rank,domain  (or id,url with a header)

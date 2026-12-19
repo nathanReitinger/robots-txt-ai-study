@@ -28,7 +28,7 @@
       <li><strong>The visit.</strong> In November and December 2024 a browser driven by Selenium opened each domain at <code>http://domain</code>, followed any redirects, and fetched <code>/robots.txt</code> from the root of the address where it landed. 843,089 of the 1,000,000 sites returned a file.</li>
       <li><strong>The search.</strong> Each file was searched for 56 AI user-agent strings (listed below), as case-sensitive substrings.</li>
       <li><strong>The verdict.</strong> For each string found, a robots.txt parser (reppy, with Protego where reppy failed) answered one question: may this user agent fetch the site's front page, <code>/</code>? No means <em>blocked</em>; yes means <em>permitted</em>.</li>
-      <li><strong>The output.</strong> One row per site and string, 47.2 million rows, compiled by the original analysis script (<code>real_a_best.py</code>).</li>
+      <li><strong>The output.</strong> One row per retrieved file and string (843,089 × 56 = 47.2 million rows), compiled by the original analysis script (<code>real_a_best.py</code>).</li>
       <li><strong>This repository.</strong> <code>build_wave.py</code> turns that output into tidy tables and runs data checks; <code>paper_artifacts.py</code> recomputes every figure and table and compares them with the paper; <code>findings.py</code> adds the further analyses; <code>site_data.py</code> writes the files this site reads.</li>
     </ol>
   </section>
