@@ -112,7 +112,8 @@ export function fetchBytes(url) {
 
 /* ------------------------------------------------- per-rank data */
 // One byte per Tranco rank (index = rank - 1): 0 no robots.txt retrieved,
-// 1 names no AI bot, 2 names AI bots only to permit them, 2 + k blocks k of them.
+// 1 names no AI bot, 2 names AI bots only to permit them, 2 + k blocks k of the
+// 56 user-agent strings.
 export const loadStatus = (wave) => fetchBytes(`data/${wave}/status.bin.gz`);
 export const blocksOf = (s) => (s > 2 ? s - 2 : 0);
 export function statusText(s, short = false) {
@@ -120,7 +121,7 @@ export function statusText(s, short = false) {
   if (s === 1) return "names no AI bot";
   if (s === 2) return short ? "permits only" : "names AI bots only to permit them";
   const k = s - 2;
-  return `blocks ${k} AI bot${k === 1 ? "" : "s"}`;
+  return `blocks ${k} AI user-agent string${k === 1 ? "" : "s"}`;
 }
 // Domains in rank order, 10,000 per file.
 export async function rankChunk(wave, rank) {

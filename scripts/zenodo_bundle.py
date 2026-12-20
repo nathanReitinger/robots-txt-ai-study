@@ -220,7 +220,7 @@ def readme(site: dict, files: list[tuple[str, int, str]], missing: list[tuple[st
         "",
         "The scan requested the robots.txt file of every site on the Tranco top-million list "
         "and checked each file it retrieved for 56 user-agent strings of AI crawlers and agents. "
-        "For each site and string the data records whether the file names the string and, if so, "
+        "For each retrieved file and string the data records whether the file names the string and, if so, "
         "whether that user agent may fetch the site's root page (`/`).",
         "",
     ]
@@ -250,7 +250,7 @@ def readme(site: dict, files: list[tuple[str, int, str]], missing: list[tuple[st
         "",
         "## Definitions", "",
         "- **Retrieved**: the scan obtained a robots.txt file for the site (after following the "
-        "redirects of `http://<domain>`, the file at the final host's root).",
+        "redirects of `http://<domain>`, normally the file at the final host's root).",
         "- **Names a bot**: the file contains the user-agent string. Matching is a case-sensitive "
         "substring search, as in the original scraper, so counts are lower bounds for files that "
         "use other capitalisations, and some short strings also match longer names.",
@@ -371,7 +371,7 @@ def main():
         files.append((name, f"{w['label']}: `data/{wid}/` - sites (CSV and Parquet), site × user-agent rows, "
                             "the article's tables and figure data, findings, build log."))
 
-    for name, desc in [("user_agents.csv", "The 56 user-agent strings searched for, with operator, category and the article's Table 7 entry."),
+    for name, desc in [("user_agents.csv", "The 56 user-agent strings searched for, with operator, category and (except for two concatenation artifacts) the article's Table 7 entry."),
                        ("waves.json", "Scan metadata: Tranco list ID and date, scan window."),
                        ("published_values.json", "Numbers transcribed from the article, used to validate the rebuild.")]:
         shutil.copyfile(ROOT / "config" / name, out / name)

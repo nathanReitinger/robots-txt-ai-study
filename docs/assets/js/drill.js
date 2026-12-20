@@ -52,7 +52,7 @@ export async function blockGroups(wave = SCAN.year) {
 /* ------------------------------------------------------------ marks */
 // Visual weight of a site's stance, as the opacity of ink: no robots.txt is
 // blank; names no AI bot is a whisper; permit-only is mid-gray; blockers are
-// inked more strongly the more bots they block.
+// inked more strongly the more strings they block.
 export function stAlpha(s) {
   if (s === 0) return 0;
   if (s === 1) return 0.085;
@@ -62,9 +62,9 @@ export function stAlpha(s) {
   return 1;                  // blocks 10+
 }
 export const ST_CLASSES = [
-  { key: "b10", label: "Blocks 10 or more bots", test: (s) => s >= 12, a: 1 },
-  { key: "b3", label: "Blocks 3–9 bots", test: (s) => s >= 5 && s <= 11, a: 0.8 },
-  { key: "b1", label: "Blocks 1–2 bots", test: (s) => s === 3 || s === 4, a: 0.6 },
+  { key: "b10", label: "Blocks 10 or more strings", test: (s) => s >= 12, a: 1 },
+  { key: "b3", label: "Blocks 3–9 strings", test: (s) => s >= 5 && s <= 11, a: 0.8 },
+  { key: "b1", label: "Blocks 1–2 strings", test: (s) => s === 3 || s === 4, a: 0.6 },
   { key: "p", label: "Permits only", test: (s) => s === 2, a: 0.34 },
   { key: "n", label: "Names no AI bot", test: (s) => s === 1, a: 0.085 },
   { key: "x", label: "No robots.txt", test: (s) => s === 0, a: 0 },
@@ -75,9 +75,9 @@ export function cellKey(a, { size = 9 } = {}) {
   return el("i", { class: "cell-key", style: a ? { width: `${size}px`, height: `${size}px`, background: `rgba(${r},${g},${b},${a})` } : { width: `${size}px`, height: `${size}px`, boxShadow: "inset 0 0 0 1px var(--border-strong)" } });
 }
 
-// A site's rules as a barcode: one cell per AI bot, most-blocked bot on the left.
+// A site's rules as a barcode: one cell per AI user-agent string, most-blocked on the left.
 // Blocked = a full ink bar; permitted = a short gray bar; not named = nothing.
-// Sites with the same blocked and permitted bots have identical barcodes.
+// Sites with the same blocked and permitted strings have identical barcodes.
 export function barcode(b, p, c, { cell = 4, h = 14, titles = true, width = null } = {}) {
   const W = c.colOrder.length * cell;
   const svg = document.createElementNS(SVGNS, "svg");
@@ -217,9 +217,9 @@ function siteList(wave, rows, c, { first = 80 } = {}) {
   step();
   return el("div", {}, list, more);
 }
-// Exact sets of bots that two or more of the given rows block (or permit).
-// Sets of three or more bots come first, the ones the Findings page reads as
-// copied lists; one- and two-bot sets can match by coincidence. Rules for the
+// Exact sets of strings that two or more of the given rows block (or permit).
+// Sets of three or more strings come first, the ones the Findings page reads as
+// copied lists; one- and two-string sets can match by coincidence. Rules for the
 // other kind (permits, when grouping blocks) may differ within a set.
 function groupCards(wave, rows, c, { which = 2, max = 5 } = {}) {
   const m = new Map();
@@ -236,7 +236,7 @@ function groupCards(wave, rows, c, { which = 2, max = 5 } = {}) {
   return gs.map((g) => {
     const names = g.idx.map((i) => c.ua.order[i]).sort((a, b) => c.colOf[c.ua.order.indexOf(a)] - c.colOf[c.ua.order.indexOf(b)]);
     return el("div", { class: "dr-group" },
-      el("div", { class: "g-head" }, el("span", {}, el("b", { text: fmtInt(g.rows.length) }), ` sites ${verb} exactly the same ${g.idx.length} bot${g.idx.length === 1 ? "" : "s"}`)),
+      el("div", { class: "g-head" }, el("span", {}, el("b", { text: fmtInt(g.rows.length) }), ` sites ${verb} exactly the same ${g.idx.length} string${g.idx.length === 1 ? "" : "s"}`)),
       barcode(which === 2 ? g.idx : [], which === 3 ? g.idx : [], c, { cell: 5, h: 16 }),
       el("div", { class: "g-bots", text: names.length > 14 ? `${names.slice(0, 14).join(", ")} +${names.length - 14} more` : names.join(", ") }),
       el("div", { class: "g-ex" }, "e.g. ", ...g.rows.slice(0, 5).flatMap((r, i) => [i ? ", " : "", siteBtn(wave, r)])));
@@ -317,7 +317,7 @@ export function openBin({ wave = SCAN.year, start, width, ua = null, status = "b
   view({
     kicker: [el("span", { text: `${fmtInt(width)}-rank bin` }), ua ? el("span", { class: "chip blocked", text: ua }) : null, el("span", { text: `${SCAN.year} scan` })],
     title: `Ranks ${fmtInt(lo)}–${fmtInt(hi)}`,
-    sub: ua ? `The sites in this bin whose robots.txt files ${verb} ${ua}.` : `What the robots.txt files of these ${fmtInt(hi - lo + 1)} sites say about the 56 AI user-agent strings.`,
+    sub: ua ? `The sites in this bin whose robots.txt files ${verb} ${ua}.` : `What the robots.txt files retrieved for these ${fmtInt(hi - lo + 1)} sites say about the 56 AI user-agent strings.`,
     backLabel: `ranks ${fmtInt(lo)}–${fmtInt(hi)}`,
     render: () => renderBin({ wave, lo, hi, ua, status }),
   }, pushIfOpen());
@@ -349,11 +349,11 @@ async function renderBin({ wave, lo, hi, ua, status }) {
   const groups = groupCards(wave, ua ? rows : named, c, { which: gWhich });
   if (groups.length) {
     out.push(sec(gWhich === 2
-      ? ["Shared blocklists", el("span", { class: "small", text: "sites here that block exactly the same bots (what they permit may differ)" })]
-      : ["Shared permit lists", el("span", { class: "small", text: "sites here that permit exactly the same bots (what they block may differ)" })], ...groups));
+      ? ["Shared blocklists", el("span", { class: "small", text: "sites here that block exactly the same strings (what they permit may differ)" })]
+      : ["Shared permit lists", el("span", { class: "small", text: "sites here that permit exactly the same strings (what they block may differ)" })], ...groups));
   }
   const listTitle = ua ? `Sites that ${verb} ${ua}` : "Sites that name an AI bot";
-  out.push(sec([listTitle, el("span", { class: "small", text: `${fmtInt(rows.length)} · barcode: one cell per bot, most-blocked on the left` })],
+  out.push(sec([listTitle, el("span", { class: "small", text: `${fmtInt(rows.length)} · barcode: one cell per string, most-blocked on the left` })],
     rows.length ? siteList(wave, rows, c) : el("p", { class: "muted", text: "None in this bin." })));
   const csvBtn = el("button", { class: "btn small", type: "button", text: `Download all ${fmtInt(n)} sites (CSV)` });
   csvBtn.addEventListener("click", async () => {
@@ -402,7 +402,7 @@ async function renderSite(wave, rank, v) {
   out.push(sec("What its robots.txt says", el("div", { class: "dr-site-code" },
     stanceBadge(s >= 3 ? 3 : s, statusText(s, true)),
     (b.length || p.length) ? barcode(b, p, c, { cell: 7, h: 26 }) : null),
-  (b.length || p.length) ? el("p", { class: "small muted", style: { margin: "8px 0 0" }, text: "One cell per AI bot, the most-blocked bot on the left. Tall ink bar = blocked; short gray bar = permitted." })
+  (b.length || p.length) ? el("p", { class: "small muted", style: { margin: "8px 0 0" }, text: "One cell per AI user-agent string, the most-blocked on the left. Tall ink bar = blocked; short gray bar = permitted." })
     : el("p", { class: "small muted", style: { margin: "8px 0 0" } }, s === 0
       ? "The site returned no robots.txt file when it was visited."
       : "The file names none of the 56 AI user-agent strings. Rules written for every crawler (User-agent: *) still apply to AI bots, but the study counts only rules that name them.")));
@@ -421,8 +421,8 @@ async function renderSite(wave, rank, v) {
     const rail = rankRail(same, rank);
     out.push(sec(["Same exact blocklist", el("span", { class: "small", text: `${fmtInt(same.length)} site${same.length === 1 ? "" : "s"} in all` })],
       el("p", { class: "small", style: { margin: "0 0 8px" } }, others.length
-        ? `${fmtInt(others.length)} other site${others.length === 1 ? "" : "s"} block exactly these ${b.length} bot${b.length === 1 ? "" : "s"} and no others. Where they sit in the ranking:`
-        : "No other site on the list blocks exactly this set of bots."),
+        ? `${fmtInt(others.length)} other site${others.length === 1 ? " blocks" : "s block"} exactly ${b.length === 1 ? "this string" : `these ${b.length} strings`} and no others. Where they sit in the ranking:`
+        : "No other site on the list blocks exactly this set of strings."),
       others.length ? rail : null,
       others.length ? el("div", { style: { marginTop: "24px" } }, siteList(wave, others, c, { first: 12 })) : null));
   }

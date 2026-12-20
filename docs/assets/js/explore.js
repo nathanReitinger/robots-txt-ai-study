@@ -81,7 +81,7 @@ async function main() {
     ];
     if (retrieved && (b.length || p.length)) {
       rows.push(el("dt", { text: "At a glance" }), el("dd", {}, barcode(b, p, bc, { cell: 6, h: 22 }),
-        el("div", { class: "small muted", style: { marginTop: "4px" }, text: "One cell per AI bot, most-blocked on the left: tall = blocked, short = permitted." })));
+        el("div", { class: "small muted", style: { marginTop: "4px" }, text: "One cell per AI user-agent string, most-blocked on the left: tall = blocked, short = permitted." })));
     }
     if (retrieved) {
       rows.push(
@@ -136,8 +136,8 @@ async function main() {
     el("option", { value: "", text: "All ranks" }), ...TRANCHES.map((t) => el("option", { value: t, text: `Ranks ${t}` })));
   const selSort = el("select", { "aria-label": "Sort" },
     el("option", { value: "rank", text: "Sort by rank" }),
-    el("option", { value: "nblocked", text: "Most bots blocked" }),
-    el("option", { value: "npermitted", text: "Most bots permitted" }));
+    el("option", { value: "nblocked", text: "Most strings blocked" }),
+    el("option", { value: "npermitted", text: "Most strings permitted" }));
   const bCSV = el("button", { class: "btn small", type: "button", text: "Download matches (CSV)" });
   ctl.append(...[
     waves.length > 1 ? el("div", { class: "control" }, el("span", { text: "Wave" }), segW) : null,
@@ -182,7 +182,7 @@ async function main() {
     const slice = current.slice(state.page * PAGE, state.page * PAGE + PAGE);
     $("#browse-count").textContent = `${fmtInt(current.length)} of ${fmtInt(data.rows.length)} sites`;
     const table = el("table", {},
-      el("thead", {}, el("tr", {}, el("th", { class: "n", text: "Rank" }), el("th", { text: "Domain" }), el("th", { text: "Rules", title: "One cell per AI bot, most-blocked on the left: tall = blocked, short = permitted" }),
+      el("thead", {}, el("tr", {}, el("th", { class: "n", text: "Rank" }), el("th", { text: "Domain" }), el("th", { text: "Rules", title: "One cell per AI user-agent string, most-blocked on the left: tall = blocked, short = permitted" }),
         el("th", {}, el("i", { class: "key blocked", style: { marginRight: "6px" } }), "Blocks"),
         el("th", {}, el("i", { class: "key permitted", style: { marginRight: "6px" } }), "Permits"))),
       el("tbody", {}, slice.map((r) => el("tr", {},

@@ -33,8 +33,8 @@ export function figure1Card({ wave = SCAN.year, id = "figure-1", height = 420 } 
     const v = fig1Values(fig, { smooth });
     const t = fd && fd.spike && fd.spike.found ? fd.spike.template : null;
     const spike = fig.spike_peak != null && t
-      ? { start: fig.spike_peak, label: `The spike: one ${t.n_user_agents}-bot blocklist shared<br>by ${fmtInt(t.sites)} look-alike sites (${fmtPct(t.top_tld_share, 1)} .${t.top_tld}) ›`,
-          short: `The spike: ${fmtInt(t.sites)} sites,<br>one ${t.n_user_agents}-bot list ›` }
+      ? { start: fig.spike_peak, label: `The spike: one ${t.n_user_agents}-string blocklist shared<br>by ${fmtInt(t.sites)} look-alike sites (${fmtPct(t.top_tld_share, 1)} .${t.top_tld}) ›`,
+          short: `The spike: ${fmtInt(t.sites)} sites,<br>one ${t.n_user_agents}-string list ›` }
       : null;
     const [pane] = f1.setPanes([{ key: wave }]);
     registerRender(id, () => renderChart(pane, fig1Options(v, {

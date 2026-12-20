@@ -11,7 +11,7 @@
 * docs/data/<wave>/findings.json      extra analyses
 * docs/data/<wave>/explorer.json.gz   every site that names >=1 AI user-agent
 * docs/data/lookup/<wave>/<xx>.json.gz  1M-domain lookup, 256 hash shards
-* docs/data/<wave>/status.bin.gz      one byte per rank: what the site's robots.txt says
+* docs/data/<wave>/status.bin.gz      one byte per rank: whether a robots.txt was retrieved, and what it says
 * docs/data/ranks/<wave>/<nn>.json.gz   domains by rank, 10,000 per file
 * docs/data/suggest/<wave>/<key>.json.gz  autocomplete: domains by first two characters
 
@@ -209,7 +209,7 @@ def export_rank_data(wid: str, sites: pd.DataFrame):
 
     status.bin.gz holds one byte per rank (index = rank - 1): 0 no robots.txt
     retrieved, 1 names no AI bot, 2 names AI bots only to permit them, 2 + k
-    blocks k of them. ranks/ holds the domains in rank order. suggest/ holds every
+    blocks k of the 56 user-agent strings. ranks/ holds the domains in rank order. suggest/ holds every
     domain under its two-character key, most popular first, with a status code
     (0 none, 1 names none, 2 permits only, 3 blocks); _top.json.gz has the top 2,000.
     """
@@ -270,8 +270,8 @@ def downloads(waves):
         "validation_against_paper.json": "Every number printed in the article compared with the value recomputed here.",
         "findings.json": "Additional analyses shown on the Findings page.",
         "findings_tld.csv": "Blocking rates by top-level domain.",
-        "findings_top_blocklist_templates.csv": "The 20 most common identical blocklists naming three or more bots, with example sites.",
-        "findings_top_permitlist_templates.csv": "The 12 most common identical permit lists naming three or more bots, with example sites.",
+        "findings_top_blocklist_templates.csv": "The 20 most common identical blocklists naming three or more strings, with example sites.",
+        "findings_top_permitlist_templates.csv": "The 12 most common identical permit lists naming three or more strings, with example sites.",
     }
     for w in waves:
         if not wave_available(w["id"]):

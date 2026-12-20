@@ -32,7 +32,7 @@ async function main() {
       S("user-agents", sectionHead("user-agents", "Every bot, blocked and permitted", "A few names draw most of the blocking. Training crawlers lead; general-purpose crawlers such as Applebot and facebookexternalhit are more often permitted."), userAgents(fd)),
       S("operators", sectionHead("operators", "By company", "Sites that block or permit at least one of a company's user agents."), operators(fd)),
       S("blocklists", sectionHead("blocklists", "How long are the lists?", null), listSizes(fd)),
-      S("galaxy", sectionHead("galaxy", "Every blocking site, one dot each", `Each of the ${fmtInt(fd.blocklist_size.sites)} sites that block an AI bot, placed by its rank and the length of its list. A dense run along a row can be one list shared by many sites; hover a dot to light up every site that blocks exactly the same bots.`), galaxyHost),
+      S("galaxy", sectionHead("galaxy", "Every blocking site, one dot each", `Each of the ${fmtInt(fd.blocklist_size.sites)} sites that block an AI bot, placed by its rank and the length of its list. A dense run along a row can be one list shared by many sites; hover a dot to light up every site that blocks exactly the same strings.`), galaxyHost),
       S("templates", sectionHead("templates", "Copied lists", null), templates(fd)),
       S("spike", sectionHead("spike", fd.spike && fd.spike.found ? `The spike near rank ${Math.round(fd.spike.template.peak_bin_start / 10000) * 10}K` : "Is there a rank spike?", null), spike(fd)),
       S("popularity", sectionHead("popularity", "Popular sites block every bot more often", null), popularity(fd)),
@@ -92,7 +92,7 @@ async function main() {
       format: [null, null, null, fmtInt, fmtInt, fmtInt, (v) => (v === null ? "–" : fmtPct(v, 0))],
       filename: "user_agents_blocked_permitted.csv",
     });
-    card.capEl.replaceChildren(`The five most-blocked strings account for ${fmtPct(top5 / totalBlocks, 0)} of all ${fmtInt(totalBlocks)} site–bot block rules. Some permit counts are inflated by substring matching (Applebot, Omgili, GoogleOther); `,
+    card.capEl.replaceChildren(`The five most-blocked strings account for ${fmtPct(top5 / totalBlocks, 0)} of all ${fmtInt(totalBlocks)} site–string block rules. Some permit counts are inflated by substring matching (Applebot, Omgili, GoogleOther); `,
       el("a", { href: "methods.html#substring", text: "see Methods" }), ".");
     return card.card;
   }
@@ -135,7 +135,7 @@ async function main() {
     let kind = "blocked", scale = "logarithmic";
     const segK = el("div"), segS = el("div");
     const card = chartCard({
-      id: "sizes-chart", title: "Number of bots each site blocks",
+      id: "sizes-chart", title: "Number of strings each site blocks",
       subtitle: "Sites by the number of the 56 strings their robots.txt blocks.",
       controls: el("div", { class: "chart-controls" }, segK, segS),
     });
@@ -149,16 +149,16 @@ async function main() {
         if (t.sites >= 100 && t.sites >= 0.3 * n && !label.has(t.n_user_agents)) label.set(t.n_user_agents, t);
       }
       const color = kind === "blocked" ? css("--blocked") : css("--permitted");
-      card.card.querySelector("h3").textContent = kind === "blocked" ? "Number of bots each site blocks" : "Number of bots each site permits";
+      card.card.querySelector("h3").textContent = kind === "blocked" ? "Number of strings each site blocks" : "Number of strings each site permits";
       card.subEl.textContent = `Sites by the number of the 56 strings their robots.txt ${kind === "blocked" ? "blocks" : "permits"}. Labelled bars are mostly one copied list (example site shown).`;
       registerRender("sizes-chart", () => renderChart(card.setPanes([{ key: kind, height: 340 }])[0], {
         chart: { type: "column" },
-        xAxis: { title: { text: `Bots ${kind}` }, allowDecimals: false, min: 0.5, tickInterval: 5 },
+        xAxis: { title: { text: `Strings ${kind}` }, allowDecimals: false, min: 0.5, tickInterval: 5 },
         yAxis: { type: scale, title: { text: scale === "logarithmic" ? "Sites (log scale)" : "Sites" }, min: scale === "logarithmic" ? 1 : 0 },
         tooltip: {
           formatter() {
             const t = label.get(this.x);
-            return ttHead(`${this.x} bot${this.x === 1 ? "" : "s"} ${kind}`) + ttRow(color, "Sites", fmtInt(this.y)) +
+            return ttHead(`${this.x} string${this.x === 1 ? "" : "s"} ${kind}`) + ttRow(color, "Sites", fmtInt(this.y)) +
               (t ? `<div class="tt-sub" style="margin-top:4px">${fmtInt(t.sites)} share one exact list, e.g. ${esc(t.examples.slice(0, 3).join(", "))}</div>` : "");
           },
         },
@@ -170,13 +170,13 @@ async function main() {
           })),
         }],
       }));
-      card.setData({ columns: [`bots_${kind}`, "sites"], rows: d.distribution, format: [null, fmtInt], filename: `${kind}_list_sizes.csv` });
+      card.setData({ columns: [`strings_${kind}`, "sites"], rows: d.distribution, format: [null, fmtInt], filename: `${kind}_list_sizes.csv` });
     };
     segmented(segK, [{ value: "blocked", label: "Blocklists" }, { value: "permitted", label: "Permit lists" }], kind, (v) => { kind = v; draw(); }, { label: "List" });
     segmented(segS, [{ value: "logarithmic", label: "Log scale" }, { value: "linear", label: "Linear" }], scale, (v) => { scale = v; draw(); }, { label: "Scale" });
     draw();
     const b = fd.blocklist_size;
-    card.capEl.textContent = `${fmtInt(b.exactly_one)} of the ${fmtInt(b.sites)} blocking sites block exactly one bot (median ${b.median}); ${fmtInt(b.ten_or_more)} block ten or more. ${fmtInt(fd.headline.block_and_permit)} sites block some bots and permit others.`;
+    card.capEl.textContent = `${fmtInt(b.exactly_one)} of the ${fmtInt(b.sites)} blocking sites block exactly one string (median ${b.median}); ${fmtInt(b.ten_or_more)} block ten or more. ${fmtInt(fd.headline.block_and_permit)} sites block some strings and permit others.`;
     return card.card;
   }
 
@@ -188,7 +188,7 @@ async function main() {
     const sub = el("p", { class: "subtitle" });
     const lede = el("p", { class: "muted", style: { maxWidth: "820px" } });
     const wrap = el("div", { class: "chart-card" },
-      el("header", {}, el("div", {}, el("h3", { text: "The most common identical lists naming three or more bots" }), sub),
+      el("header", {}, el("div", {}, el("h3", { text: "The most common identical lists naming three or more strings" }), sub),
         el("div", { class: "tools" }, segK)),
       body);
     const draw = () => {
@@ -196,8 +196,8 @@ async function main() {
       const status = kind === "blocked" ? "blocked" : "permitted";
       const t = fd.templates;
       lede.textContent = kind === "blocked"
-        ? `Many sites copy their AI rules. Of the ${fmtInt(t.multi_sites)} sites that block three or more bots, ${fmtPct(t.multi_share_in_sets_used_by_10plus, 0)} use exactly the same list as at least nine others, and ${fmtPct(t.multi_share_in_sets_used_by_100plus, 0)} share theirs with 99 or more. The lists travel through publishers' networks, hosting platforms and published blocklists.`
-        : `Permit lists are copied even more: ${fmtPct(t.permit_multi_share_in_sets_used_by_10plus, 0)} of the ${fmtInt(t.permit_multi_sites)} sites that permit three or more bots share an exact list with at least nine others, largely because sites on one platform or company network serve the same file.`;
+        ? `Many sites copy their AI rules. Of the ${fmtInt(t.multi_sites)} sites that block three or more strings, ${fmtPct(t.multi_share_in_sets_used_by_10plus, 0)} use exactly the same list as at least nine others, and ${fmtPct(t.multi_share_in_sets_used_by_100plus, 0)} share theirs with 99 or more. The lists travel through publishers' networks, hosting platforms and published blocklists.`
+        : `Permit lists are copied even more: ${fmtPct(t.permit_multi_share_in_sets_used_by_10plus, 0)} of the ${fmtInt(t.permit_multi_sites)} sites that permit three or more strings share an exact list with at least nine others, largely because sites on one platform or company network serve the same file.`;
       sub.textContent = `Each row is one exact list; a dot marks a bot it ${kind === "blocked" ? "blocks" : "permits"}. Examples are the highest-ranked sites using it.`;
       const freq = new Map();
       for (const r of T) for (const u of r.user_agents) freq.set(u, (freq.get(u) || 0) + 1);
@@ -209,7 +209,7 @@ async function main() {
           el("th", { class: "n", text: "Sites" }),
           el("th", { text: "Highest-ranked sites using it" }),
           el("th", { text: "Top TLD" }),
-          el("th", { class: "n", text: "Bots" }),
+          el("th", { class: "n", text: "Strings" }),
           ...cols.map((c) => el("th", { class: "rot", title: c }, el("div", { text: c }))))),
         el("tbody", {}, T.map((r) => el("tr", {},
           el("td", { class: "bar n" }, el("span", { class: "barfill", style: { width: `${(64 * r.sites) / max}px`, background: dot } }), fmtInt(r.sites)),
@@ -269,7 +269,7 @@ async function main() {
       `Peak bin: ranks ${fmtInt(t.peak_bin_start + 1)}–${fmtInt(t.peak_bin_start + 1000)}, where ${fmtPct(t.peak_bin_rate)} of files block a bot and ${fmtInt(t.peak_bin_sites_with_template)} of them use this list.`);
     return el("div", {},
       el("p", { class: "muted", style: { maxWidth: "820px" } },
-        `Figures 1 and 2 show a sharp jump near rank ${Math.round(t.peak_bin_start / 1000)}K. It comes from ${fmtInt(t.sites)} sites, ${fmtPct(t.top_tld_share, 1)} of them .${t.top_tld}, ranked ${fmtInt(t.rank_min)}–${fmtInt(t.rank_max)}, whose robots.txt files block exactly the same ${t.n_user_agents} bots. Their names (such as ${t.examples.slice(0, 4).join(", ")}) and tight rank range suggest one operator's network of sites.`),
+        `Figures 1 and 2 show a sharp jump near rank ${Math.round(t.peak_bin_start / 1000)}K. It comes from ${fmtInt(t.sites)} sites, ${fmtPct(t.top_tld_share, 1)} of them .${t.top_tld}, ranked ${fmtInt(t.rank_min)}–${fmtInt(t.rank_max)}, whose robots.txt files block exactly the same ${t.n_user_agents} strings. Their names (such as ${t.examples.slice(0, 4).join(", ")}) and tight rank range suggest one operator's network of sites.`),
       el("div", { class: "chips", style: { margin: "0 0 14px" } }, t.user_agents.map((u) => chip(u, "blocked"))),
       card.card,
       el("p", { class: "small muted" }, "Examples: ", ...t.examples.flatMap((d, i) => [i ? ", " : "", lookupLink(d)])));
@@ -370,12 +370,12 @@ async function main() {
       const k = mode === "raw" ? "block_rate" : "block_rate_popularity_adjusted";
       const rows = [...fd.tld.rows].sort((a, b) => b[k] - a[k]);
       registerRender("tld-chart", () => renderChart(card.setPanes([{ key: mode, height: rows.length * 22 + 100 }])[0], {
-        chart: { type: "bar" },
+        chart: { type: "bar", marginTop: 26 }, // room above the bars for the reference line's label
         xAxis: { categories: rows.map((r) => `.${r.tld}`), labels: monoLabels(), lineWidth: 0, tickLength: 0 },
         yAxis: {
           min: 0, title: { text: "Share blocking ≥1 AI bot" }, labels: { format: "{value}%" },
           plotLines: [{ value: 100 * fd.tld.overall_block_rate, color: css("--ink-2"), width: 1, dashStyle: "ShortDash", zIndex: 4,
-            label: { text: `all sites ${fmtPct(fd.tld.overall_block_rate)}`, rotation: 0, y: -6, x: 4, style: { color: css("--ink-2"), fontSize: "11px" } } }],
+            label: { text: `all retrieved files ${fmtPct(fd.tld.overall_block_rate)}`, rotation: 0, y: -6, x: 4, style: { color: css("--ink-2"), fontSize: "11px" } } }],
         },
         tooltip: {
           formatter() {

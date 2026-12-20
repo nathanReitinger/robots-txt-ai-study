@@ -69,7 +69,7 @@ const classOf = (s) => (s >= 12 ? 0 : s >= 5 ? 1 : s >= 3 ? 2 : s === 2 ? 3 : s 
    ===================================================================== */
 // Two views of the same million dots, 1,000 ranks to a row: in rank order (a
 // star field), or sorted within each row from the site that blocks the most
-// bots to the sites with no robots.txt, which turns every row into a bar made
+// strings to the sites with no robots.txt, which turns every row into a bar made
 // of its own sites. On first view the map scans in by rank, then sorts itself.
 export async function dotMap(host, { wave = SCAN.year } = {}) {
   const bCSV = btn("CSV", "Download the counts for every row"), bPNG = btn("PNG", "Download the map as an image");
@@ -114,7 +114,7 @@ export async function dotMap(host, { wave = SCAN.year } = {}) {
   const share = Float32Array.from(rowBlock, (b, i) => (rowFiles[i] ? b / rowFiles[i] : 0));
   const SHARE_MAX = 0.25;
   // perm[row * 1000 + j] = offset in the row of the j-th dot of the sorted view
-  // (most bots blocked first; ties keep rank order).
+  // (most strings blocked first; ties keep rank order).
   const perm = new Uint16Array(N);
   {
     const cnt = new Uint32Array(256);
@@ -242,7 +242,7 @@ export async function dotMap(host, { wave = SCAN.year } = {}) {
     const sorted = mode === "sorted";
     xlab.hidden = !sorted;
     under.textContent = sorted
-      ? "Each row is one 1,000-rank bin of Figure 1, its sites sorted from the most bots blocked (left) to no robots.txt (right), so the edge of the strong ink traces how many block. Bars on the right: share of the row's robots.txt files that block at least one AI bot."
+      ? "Each row is one 1,000-rank bin of Figure 1, its sites sorted from the most strings blocked (left) to no robots.txt (right), so the edge of the strong ink traces how many block. Bars on the right: share of the row's robots.txt files that block at least one AI bot."
       : "Each row is one 1,000-rank bin of Figure 1, its sites in rank order from left to right. Bars on the right: share of the row's robots.txt files that block at least one AI bot.";
     if (sorted) {
       const blockEnd = totalShare([0, 3]), permitEnd = blockEnd + totalShare([3, 4]), noneEnd = permitEnd + totalShare([4, 5]);
@@ -258,8 +258,8 @@ export async function dotMap(host, { wave = SCAN.year } = {}) {
   };
   const idle = () => readout.replaceChildren(
     el("div", { class: "t-dom", text: "Hover the map" }),
-    el("div", { class: "t-sub", text: "Read off any site; click to open its row of 1,000 sites, with what each one's robots.txt says." }),
-    spike ? el("div", { class: "t-bin", text: `Near rank ${Math.round(spike.rank_median / 10000) * 10}K, ${fmtInt(spike.sites)} look-alike sites, ${fmtPct(spike.top_tld_share, 1)} of them .${spike.top_tld}, share one ${spike.n_user_agents}-bot blocklist: the bump in the ink's edge and the spike in the bars.` }) : null);
+    el("div", { class: "t-sub", text: "Read off any site; click to open its row of 1,000 sites, with what the robots.txt files retrieved for them say." }),
+    spike ? el("div", { class: "t-bin", text: `Near rank ${Math.round(spike.rank_median / 10000) * 10}K, ${fmtInt(spike.sites)} look-alike sites, ${fmtPct(spike.top_tld_share, 1)} of them .${spike.top_tld}, share one ${spike.n_user_agents}-string blocklist: the bump in the ink's edge and the spike in the bars.` }) : null);
   let seq = 0;
   const updateReadout = async () => {
     if (!cur) { idle(); return; }
@@ -443,7 +443,7 @@ export async function galaxy(host, { wave = SCAN.year } = {}) {
   const box = el("div", { class: "galaxy" });
   const base = el("canvas", { "aria-hidden": "true" });
   const over = el("canvas", { class: "g-over", tabindex: "0", role: "application", "aria-roledescription": "scatter plot",
-    "aria-label": "Scatter of every site that blocks at least one AI bot: Tranco rank across, number of bots blocked up, so each row of dots is one list length. A dense run along a row can be one blocklist shared by many sites. Left and right arrows move along a row, up and down move between list lengths; Enter opens the site." });
+    "aria-label": "Scatter of every site that blocks at least one AI bot: Tranco rank across, number of strings blocked up, so each row of dots is one list length. A dense run along a row can be one blocklist shared by many sites. Left and right arrows move along a row, up and down move between list lengths; Enter opens the site." });
   const tip = el("div", { class: "viz-tip" });
   const live = el("div", { class: "sr-only", "aria-live": "polite" });
   box.append(base, over, tip, live);
@@ -452,7 +452,7 @@ export async function galaxy(host, { wave = SCAN.year } = {}) {
       "Across: the site's Tranco rank. Up: how many of the 56 AI user-agent strings its robots.txt blocks, so each row of dots is one list length. A dense run along a row can be a single blocklist shared by many sites.",
       [bCSV, bPNG]),
     el("div", { class: "chart-controls" }, el("div", { class: "control" }, el("span", { text: "Rank axis" }), seg),
-      el("span", { class: "fig-hint", text: "Hover a dot (or use the arrow keys) to light up every site that blocks exactly the same bots. Click or press Enter to open the site." })),
+      el("span", { class: "fig-hint", text: "Hover a dot (or use the arrow keys) to light up every site that blocks exactly the same strings. Click or press Enter to open the site." })),
     box);
   host.replaceChildren(card);
 
@@ -526,7 +526,7 @@ export async function galaxy(host, { wave = SCAN.year } = {}) {
     g.textAlign = "left";
     g.fillStyle = css("--ink-2");
     g.font = `11px ${css("--font")}`;
-    g.fillText("bots blocked", 4, 0);
+    g.fillText("strings blocked", 4, 0);
     g.textAlign = "right";
     g.fillText(`Tranco rank${scale === "log" ? " (log scale)" : ""} →`, W - M.r, H - 13);
   };
@@ -546,7 +546,7 @@ export async function galaxy(host, { wave = SCAN.year } = {}) {
       g.fillText(`${fmtInt(d.gr.members.length)} sites`, x0 + 16, d.ly - 6);
       g.fillStyle = css("--ink-2");
       g.font = `11px ${css("--font")}`;
-      g.fillText(`one ${d.gr.k}-bot list`, x0 + 16, d.ly + 7);
+      g.fillText(`one ${d.gr.k}-string list`, x0 + 16, d.ly + 7);
     }
   };
   const ctxBase = () => { const g = base.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); return g; };
@@ -609,7 +609,7 @@ export async function galaxy(host, { wave = SCAN.year } = {}) {
     const gr = groups[gid[i]], others = gr.members.length - 1;
     tip.replaceChildren(
       el("div", { class: "t-dom", text: pts[i][1] }),
-      el("div", { class: "t-sub", text: `#${fmtInt(rank[i])} · blocks ${k[i]} bot${k[i] === 1 ? "" : "s"}` }),
+      el("div", { class: "t-sub", text: `#${fmtInt(rank[i])} · blocks ${k[i]} AI user-agent string${k[i] === 1 ? "" : "s"}` }),
       el("div", { style: { marginTop: "4px" }, text: others ? `Same exact list as ${fmtInt(others)} other site${others === 1 ? "" : "s"}` : "No other site uses this exact list" }),
       el("div", { class: "t-hint", text: "Click to open the site" }));
     const tw = 230;
@@ -654,7 +654,7 @@ export async function galaxy(host, { wave = SCAN.year } = {}) {
   const moveTo = (i) => {
     hov = i; drawOver(); showTip(i);
     const others = groups[gid[i]].members.length - 1;
-    live.textContent = `${pts[i][1]}, rank ${fmtInt(rank[i])}, blocks ${k[i]} bot${k[i] === 1 ? "" : "s"}. ${others ? `Same exact list as ${fmtInt(others)} other site${others === 1 ? "" : "s"}.` : "No other site uses this exact list."}`;
+    live.textContent = `${pts[i][1]}, rank ${fmtInt(rank[i])}, blocks ${k[i]} AI user-agent string${k[i] === 1 ? "" : "s"}. ${others ? `Same exact list as ${fmtInt(others)} other site${others === 1 ? "" : "s"}.` : "No other site uses this exact list."}`;
   };
   over.addEventListener("focus", () => { if (hov < 0 && over.matches(":focus-visible")) moveTo(rowOf.get(ks[0])[0]); });
   over.addEventListener("blur", () => { hov = -1; drawOver(); showTip(-1); });
