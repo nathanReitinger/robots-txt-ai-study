@@ -1,11 +1,11 @@
-// Canvas showpieces, in ink only: the million-site dot map, the top-100 wall and
-// the galaxy of blocking sites. Each draws itself in when it scrolls into view,
-// reads out a site on hover, and opens the drill-down drawer on click.
+// Canvas showpieces, in ink only: the million-site dot map and the top-100 wall.
+// Each draws itself in when it scrolls into view, reads out a site on hover, and
+// opens the drill-down drawer on click.
 import {
-  el, css, fmtInt, fmtPct, SCAN, fetchJSON, loadStatus, rankChunk, domainAt, loadExplorer, statusText, stanceBadge,
-  whenVisible, motionOK, onThemeChange, currentTheme, downloadText, toCSV, easeOut, fnv1a, segmented,
+  el, css, fmtInt, fmtPct, SCAN, loadStatus, rankChunk, domainAt, loadExplorer, statusText, stanceBadge,
+  whenVisible, motionOK, onThemeChange, downloadText, toCSV, segmented,
 } from "./core.js";
-import { openBin, openSite, stAlpha, ST_CLASSES, inkRGB, cellKey, barcode, drillContext, setKey } from "./drill.js";
+import { openBin, openSite, stAlpha, ST_CLASSES, inkRGB, cellKey, barcode, drillContext } from "./drill.js";
 
 const N = 1_000_000, ROWS = 1000;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -101,8 +101,7 @@ export async function dotMap(host, { wave = SCAN.year } = {}) {
       el("div", { class: "dm-side" }, el("div", {}, el("h4", { text: "Each dot is one website" }), legend), readout)));
   host.replaceChildren(card);
 
-  const [st, fd] = await Promise.all([loadStatus(wave), fetchJSON(`data/${wave}/findings.json`).catch(() => null)]);
-  const spike = fd && fd.spike && fd.spike.found ? fd.spike.template : null;
+  const st = await loadStatus(wave);
   const rowFiles = new Uint16Array(ROWS), rowBlock = new Uint16Array(ROWS);
   const counts = new Array(ST_CLASSES.length).fill(0);
   for (let i = 0; i < N; i++) {
@@ -175,24 +174,6 @@ export async function dotMap(host, { wave = SCAN.year } = {}) {
       const y0 = Math.floor((i / ROWS) * H), y1 = Math.floor(((i + 1) / ROWS) * H);
       g.fillRect(dpr, y0, (Math.min(share[i], SHARE_MAX) / SHARE_MAX) * usable, Math.max(1, y1 - y0));
     }
-    if (spike && V.shown >= ROWS) {
-      const a = Math.floor((spike.rank_min - 1) / 1000), b = Math.floor((spike.rank_max - 1) / 1000);
-      const ya = (a / ROWS) * H, yb = ((b + 1) / ROWS) * H, x = W - 3 * dpr;
-      g.strokeStyle = rgba(ink, 0.55);
-      g.lineWidth = dpr;
-      g.beginPath();
-      g.moveTo(x - 4 * dpr, ya); g.lineTo(x, ya); g.lineTo(x, yb); g.lineTo(x - 4 * dpr, yb);
-      g.stroke();
-      g.fillStyle = css("--ink-2");
-      g.font = `${10 * dpr}px ${css("--mono")}`;
-      g.textAlign = "right";
-      // only where the word clears the spike's own bars; on a narrow (phone) column it
-      // would sit on them, and the bracket and caption say it anyway
-      let peak = 0;
-      for (let i = a; i <= b; i++) peak = Math.max(peak, Math.min(share[i], SHARE_MAX));
-      const barEnd = dpr + (peak / SHARE_MAX) * usable;
-      if (x - 6 * dpr - g.measureText("spike").width >= barEnd + 3 * dpr) g.fillText("spike", x - 6 * dpr, (ya + yb) / 2 + 3.5 * dpr);
-    }
     if (cur) {
       const y0 = Math.floor((cur.row / ROWS) * H);
       g.fillStyle = css("--accent-a") || "#0d9488";
@@ -258,8 +239,7 @@ export async function dotMap(host, { wave = SCAN.year } = {}) {
   };
   const idle = () => readout.replaceChildren(
     el("div", { class: "t-dom", text: "Hover the map" }),
-    el("div", { class: "t-sub", text: "Read off any site; click to open its row of 1,000 sites, with what the robots.txt files retrieved for them say." }),
-    spike ? el("div", { class: "t-bin", text: `Near rank ${Math.round(spike.rank_median / 10000) * 10}K, ${fmtInt(spike.sites)} look-alike sites, ${fmtPct(spike.top_tld_share, 1)} of them .${spike.top_tld}, share one ${spike.n_user_agents}-string blocklist: the bump in the ink's edge and the spike in the bars.` }) : null);
+    el("div", { class: "t-sub", text: "Read off any site; click to open its row of 1,000 sites, with what the robots.txt files retrieved for them say." }));
   let seq = 0;
   const updateReadout = async () => {
     if (!cur) { idle(); return; }
@@ -431,269 +411,4 @@ export async function topWall(host, { wave = SCAN.year, n = 100 } = {}) {
     const row = ex.byRank.get(r);
     if (row) t.append(barcode(row[2], row[3], c, { cell: 4, h: 8, titles: false, width: "100%" }));
   }
-}
-
-/* =====================================================================
-   Every site that blocks an AI bot, one dot each
-   ===================================================================== */
-export async function galaxy(host, { wave = SCAN.year } = {}) {
-  let scale = "linear";
-  const seg = el("div");
-  const bCSV = btn("CSV", "Download every blocking site with its list size"), bPNG = btn("PNG", "Download the chart as an image");
-  const box = el("div", { class: "galaxy" });
-  const base = el("canvas", { "aria-hidden": "true" });
-  const over = el("canvas", { class: "g-over", tabindex: "0", role: "application", "aria-roledescription": "scatter plot",
-    "aria-label": "Scatter of every site that blocks at least one AI bot: Tranco rank across, number of strings blocked up, so each row of dots is one list length. A dense run along a row can be one blocklist shared by many sites. Left and right arrows move along a row, up and down move between list lengths; Enter opens the site." });
-  const tip = el("div", { class: "viz-tip" });
-  const live = el("div", { class: "sr-only", "aria-live": "polite" });
-  box.append(base, over, tip, live);
-  const card = el("section", { class: "chart-card viz-card", id: "galaxy-card" },
-    vizHeader("Every site that blocks an AI bot, one dot each",
-      "Across: the site's Tranco rank. Up: how many of the 56 AI user-agent strings its robots.txt blocks, so each row of dots is one list length. A dense run along a row can be a single blocklist shared by many sites.",
-      [bCSV, bPNG]),
-    el("div", { class: "chart-controls" }, el("div", { class: "control" }, el("span", { text: "Rank axis" }), seg),
-      el("span", { class: "fig-hint", text: "Hover a dot (or use the arrow keys) to light up every site that blocks exactly the same strings. Click or press Enter to open the site." })),
-    box);
-  host.replaceChildren(card);
-
-  const [ex, c] = await Promise.all([loadExplorer(wave), drillContext(wave)]);
-  const pts = ex.rows.filter((r) => r[2].length);
-  const n = pts.length;
-  const rank = new Int32Array(n), k = new Uint8Array(n), jit = new Float32Array(n), gid = new Int32Array(n);
-  const groups = [], gIndex = new Map();
-  pts.forEach((r, i) => {
-    rank[i] = r[0];
-    k[i] = r[2].length;
-    jit[i] = ((fnv1a(String(r[0])) & 0xffff) / 65535 - 0.5) * 0.74;
-    const key = setKey(r[2]);
-    let g = gIndex.get(key);
-    if (g === undefined) { g = groups.length; gIndex.set(key, g); groups.push({ k: r[2].length, members: [] }); }
-    gid[i] = g;
-    groups[g].members.push(i);
-  });
-  let maxK = 0;
-  for (let i = 0; i < n; i++) maxK = Math.max(maxK, k[i]);
-  // the largest copied list at each list size of three or more, for the labels
-  const best = new Map();
-  for (const g of groups) if (g.k >= 3 && g.members.length >= 100 && (!best.has(g.k) || best.get(g.k).members.length < g.members.length)) best.set(g.k, g);
-  const labelled = [...best.values()].sort((a, b) => b.members.length - a.members.length).slice(0, 6);
-
-  const px = new Float32Array(n), py = new Float32Array(n);
-  let W = 0, H = 0, dpr = 1, M = { l: 44, r: 170, t: 14, b: 36 }, grid = new Map(), hov = -1, drawn = 0, gRun = 0;
-  const CELL = 8;
-  const yOf = (kv) => M.t + (H - M.t - M.b) * (1 - (kv - 0.5) / maxK);
-  const layout = () => {
-    dpr = window.devicePixelRatio || 1;
-    W = box.clientWidth; H = box.clientHeight;
-    M = { l: 44, r: W < 700 ? 14 : 176, t: 14, b: 36 };
-    for (const cv of [base, over]) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
-    const pw = W - M.l - M.r;
-    const xf = scale === "log" ? (r) => Math.log10(r) / 6 : (r) => (r - 1) / (N - 1);
-    grid = new Map();
-    for (let i = 0; i < n; i++) {
-      px[i] = M.l + xf(rank[i]) * pw;
-      py[i] = yOf(k[i] + jit[i]);
-      const key = ((px[i] / CELL) | 0) * 4096 + ((py[i] / CELL) | 0);
-      let a = grid.get(key);
-      if (!a) grid.set(key, (a = []));
-      a.push(i);
-    }
-  };
-  const dotAlpha = () => (currentTheme() === "dark" ? 0.42 : 0.3);
-  const drawAxes = (g) => {
-    const ink = inkRGB(), pw = W - M.l - M.r;
-    g.font = `10.5px ${css("--mono")}`;
-    g.textBaseline = "middle";
-    g.textAlign = "right";
-    for (const kv of [1, 5, 10, 15, 20, 25, 30, 35, 40].filter((x) => x <= maxK)) {
-      const y = Math.round(yOf(kv)) + 0.5;
-      g.fillStyle = rgba(ink, 0.06);
-      g.fillRect(M.l, y, pw, 1);
-      g.fillStyle = css("--ink-3");
-      g.fillText(String(kv), M.l - 8, y);
-    }
-    g.textAlign = "center";
-    g.textBaseline = "top";
-    const ticks = scale === "log" ? [1, 10, 100, 1e3, 1e4, 1e5, 1e6] : [1, 1e5, 2e5, 3e5, 4e5, 5e5, 6e5, 7e5, 8e5, 9e5, 1e6];
-    const lab = (t) => (t >= 1e6 ? "1M" : t >= 1e3 ? `${t / 1e3}K` : String(t));
-    for (const t of ticks) {
-      const x = M.l + (scale === "log" ? Math.log10(t) / 6 : (t - 1) / (N - 1)) * pw;
-      g.fillStyle = rgba(ink, 0.06);
-      g.fillRect(Math.round(x) + 0.5, M.t, 1, H - M.t - M.b);
-      g.fillStyle = css("--ink-3");
-      g.fillText(lab(t), x, H - M.b + 8);
-    }
-    g.textAlign = "left";
-    g.fillStyle = css("--ink-2");
-    g.font = `11px ${css("--font")}`;
-    g.fillText("strings blocked", 4, 0);
-    g.textAlign = "right";
-    g.fillText(`Tranco rank${scale === "log" ? " (log scale)" : ""} →`, W - M.r, H - 13);
-  };
-  const drawLabels = (g) => {
-    if (M.r < 100) return;
-    const ink = inkRGB(), x0 = W - M.r;
-    const L = labelled.map((gr) => ({ gr, y: yOf(gr.k), ly: yOf(gr.k) })).sort((a, b) => a.y - b.y);
-    for (let i = 1; i < L.length; i++) L[i].ly = Math.max(L[i].ly, L[i - 1].ly + 26);
-    g.textBaseline = "middle";
-    g.textAlign = "left";
-    for (const d of L) {
-      g.strokeStyle = rgba(ink, 0.35);
-      g.lineWidth = 0.75;
-      g.beginPath(); g.moveTo(x0 + 3, d.y); g.lineTo(x0 + 12, d.ly); g.stroke();
-      g.fillStyle = css("--ink");
-      g.font = `600 11.5px ${css("--font")}`;
-      g.fillText(`${fmtInt(d.gr.members.length)} sites`, x0 + 16, d.ly - 6);
-      g.fillStyle = css("--ink-2");
-      g.font = `11px ${css("--font")}`;
-      g.fillText(`one ${d.gr.k}-string list`, x0 + 16, d.ly + 7);
-    }
-  };
-  const ctxBase = () => { const g = base.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); return g; };
-  const drawPoints = (g, from, to) => {
-    const ink = inkRGB();
-    g.fillStyle = rgba(ink, dotAlpha());
-    for (let i = from; i < to; i++) {
-      g.beginPath();
-      g.arc(px[i], py[i], 1.25, 0, Math.PI * 2);
-      g.fill();
-    }
-  };
-  const full = () => {
-    gRun++; // stops a sweep still drawing
-    const g = ctxBase();
-    g.clearRect(0, 0, W, H);
-    drawAxes(g);
-    drawPoints(g, 0, n);
-    drawLabels(g);
-    drawn = n;
-  };
-  const sweep = (dur) => {
-    const my = ++gRun;
-    const g = ctxBase();
-    g.clearRect(0, 0, W, H);
-    drawAxes(g);
-    drawn = 0;
-    if (!motionOK()) { full(); return; }
-    const t0 = performance.now();
-    const step = (now) => {
-      if (my !== gRun) return; // a newer sweep or a full redraw took over
-      const t = Math.min(1, (now - t0) / dur);
-      const to = Math.round(n * easeOut(t));
-      drawPoints(ctxBase(), drawn, to);
-      drawn = to;
-      if (t < 1) requestAnimationFrame(step);
-      else drawLabels(ctxBase());
-    };
-    requestAnimationFrame(step);
-  };
-  const drawOver = () => {
-    const g = over.getContext("2d");
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    g.clearRect(0, 0, W, H);
-    if (hov < 0) return;
-    const gr = groups[gid[hov]];
-    const ink = inkRGB(), surface = css("--surface");
-    g.fillStyle = surface;
-    g.globalAlpha = 0.62;
-    g.fillRect(M.l, M.t, W - M.l - M.r, H - M.t - M.b);
-    g.globalAlpha = 1;
-    g.fillStyle = rgba(ink, 1);
-    for (const i of gr.members) { g.beginPath(); g.arc(px[i], py[i], 2.3, 0, Math.PI * 2); g.fill(); }
-    g.strokeStyle = css("--accent-a") || "#0d9488";
-    g.lineWidth = 2;
-    g.beginPath(); g.arc(px[hov], py[hov], 6.5, 0, Math.PI * 2); g.stroke();
-  };
-  const showTip = (i) => {
-    if (i < 0) { tip.classList.remove("on"); return; }
-    const gr = groups[gid[i]], others = gr.members.length - 1;
-    tip.replaceChildren(
-      el("div", { class: "t-dom", text: pts[i][1] }),
-      el("div", { class: "t-sub", text: `#${fmtInt(rank[i])} · blocks ${k[i]} AI user-agent string${k[i] === 1 ? "" : "s"}` }),
-      el("div", { style: { marginTop: "4px" }, text: others ? `Same exact list as ${fmtInt(others)} other site${others === 1 ? "" : "s"}` : "No other site uses this exact list" }),
-      el("div", { class: "t-hint", text: "Click to open the site" }));
-    const tw = 230;
-    const x = px[i] + 14 + tw > W ? px[i] - 14 - tw : px[i] + 14;
-    tip.style.left = `${Math.max(0, x)}px`;
-    tip.style.top = `${clamp(py[i] - 30, 0, H - 96)}px`;
-    tip.classList.add("on");
-  };
-  const nearest = (x, y) => {
-    const cx = (x / CELL) | 0, cy = (y / CELL) | 0;
-    let bi = -1, bd = 81;
-    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
-      const a = grid.get((cx + dx) * 4096 + (cy + dy));
-      if (!a) continue;
-      for (const i of a) { const d = (px[i] - x) ** 2 + (py[i] - y) ** 2; if (d < bd) { bd = d; bi = i; } }
-    }
-    return bi;
-  };
-  over.addEventListener("pointermove", (e) => {
-    const rc = over.getBoundingClientRect();
-    const i = nearest(e.clientX - rc.left, e.clientY - rc.top);
-    if (i === hov) return;
-    hov = i;
-    drawOver();
-    showTip(i);
-  });
-  // a keyboard reader's current dot stays lit when the mouse wanders off
-  over.addEventListener("pointerleave", () => { if (over.matches(":focus-visible")) return; hov = -1; drawOver(); showTip(-1); });
-  over.addEventListener("click", (e) => {
-    // a tap fires no pointermove, so find the dot from the click itself
-    const rc = over.getBoundingClientRect();
-    const i = nearest(e.clientX - rc.left, e.clientY - rc.top);
-    if (i >= 0) openSite({ wave, rank: rank[i] });
-  });
-  // Keyboard: the dots of each list length in rank order; left/right step along a
-  // row (Shift: 10 at a time), up/down move to the next list length, to the dot
-  // nearest in rank.
-  const rowOf = new Map();
-  for (let i = 0; i < n; i++) { let a = rowOf.get(k[i]); if (!a) rowOf.set(k[i], (a = [])); a.push(i); }
-  for (const a of rowOf.values()) a.sort((x, y) => rank[x] - rank[y]);
-  const ks = [...rowOf.keys()].sort((a, b) => a - b);
-  const moveTo = (i) => {
-    hov = i; drawOver(); showTip(i);
-    const others = groups[gid[i]].members.length - 1;
-    live.textContent = `${pts[i][1]}, rank ${fmtInt(rank[i])}, blocks ${k[i]} AI user-agent string${k[i] === 1 ? "" : "s"}. ${others ? `Same exact list as ${fmtInt(others)} other site${others === 1 ? "" : "s"}.` : "No other site uses this exact list."}`;
-  };
-  over.addEventListener("focus", () => { if (hov < 0 && over.matches(":focus-visible")) moveTo(rowOf.get(ks[0])[0]); });
-  over.addEventListener("blur", () => { hov = -1; drawOver(); showTip(-1); });
-  over.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); if (hov >= 0) openSite({ wave, rank: rank[hov] }); return; }
-    if (e.key === "Escape") { if (hov >= 0) { e.preventDefault(); hov = -1; drawOver(); showTip(-1); } return; }
-    if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"].includes(e.key)) return;
-    e.preventDefault();
-    if (hov < 0) { moveTo(rowOf.get(ks[0])[0]); return; }
-    const row = rowOf.get(k[hov]), at = row.indexOf(hov), step = e.shiftKey ? 10 : 1;
-    if (e.key === "ArrowRight") moveTo(row[Math.min(row.length - 1, at + step)]);
-    else if (e.key === "ArrowLeft") moveTo(row[Math.max(0, at - step)]);
-    else if (e.key === "Home") moveTo(row[0]);
-    else if (e.key === "End") moveTo(row[row.length - 1]);
-    else {
-      const ki = ks.indexOf(k[hov]) + (e.key === "ArrowUp" ? 1 : -1);
-      if (ki < 0 || ki >= ks.length) return;
-      const next = rowOf.get(ks[ki]), target = rank[hov];
-      let lo = 0, hi = next.length - 1; // the dot nearest in rank
-      while (lo < hi) { const mid = (lo + hi) >> 1; if (rank[next[mid]] < target) lo = mid + 1; else hi = mid; }
-      const j = lo > 0 && Math.abs(rank[next[lo - 1]] - target) <= Math.abs(rank[next[lo]] - target) ? lo - 1 : lo;
-      moveTo(next[j]);
-    }
-  });
-
-  segmented(seg, [{ value: "linear", label: "Linear" }, { value: "log", label: "Log" }], scale, (v) => {
-    scale = v; hov = -1; drawOver(); showTip(-1); layout(); sweep(700);
-  }, { label: "Rank axis" });
-  layout();
-  const g0 = ctxBase();
-  g0.clearRect(0, 0, W, H);
-  drawAxes(g0);
-  let started = false;
-  whenVisible(box, () => { started = true; sweep(1600); });
-  new ResizeObserver(() => { if (box.clientWidth && Math.abs(box.clientWidth - W) > 1) { layout(); if (started) full(); drawOver(); } }).observe(box);
-  onThemeChange(() => { if (started) full(); drawOver(); });
-
-  bCSV.addEventListener("click", () => downloadText(`blocking_sites_${wave}.csv`, toCSV(
-    ["rank", "domain", "n_blocked", "sites_with_same_exact_list", "blocked"],
-    pts.map((r, i) => [r[0], r[1], k[i], groups[gid[i]].members.length, r[2].map((u) => c.ua.order[u]).join("|")]))));
-  bPNG.addEventListener("click", () => savePNG(`blocking_sites_${wave}`, "Every site that blocks an AI bot, one dot each", W, H, (g) => g.drawImage(base, 0, 0, W, H)));
 }

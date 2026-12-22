@@ -122,17 +122,16 @@ async function main() {
     const ua = [...fd.user_agents].sort((a, b) => b.blocked - a.blocked);
     const anth = fd.anthropic_combos.filter((c) => !c.blocked.includes("ClaudeBot")).reduce((n, c) => n + c.sites, 0);
     const apple = fd.substring_effects.find((x) => x.short === "Applebot" && x.longer === "Applebot-Extended");
-    const spike = fd.spike && fd.spike.template;
     const tld = [...fd.tld.rows].sort((a, b) => b.block_rate - a.block_rate);
     const com = fd.tld.rows.find((x) => x.tld === "com");
     const cards = [
       { num: fmtInt(ua[0].blocked), text: `sites block ${ua[0].user_agent}, the most-blocked AI bot, ahead of ${ua[1].user_agent} (${fmtInt(ua[1].blocked)}) and ${ua[2].user_agent} (${fmtInt(ua[2].blocked)}).`, href: "findings.html#user-agents", more: "Every bot, blocked and permitted" },
-      { num: fmtPct(fd.templates.multi_share_in_sets_used_by_10plus, 0), text: `of the ${fmtInt(fd.templates.multi_sites)} sites that block three or more AI user-agent strings use exactly the same list as at least nine other sites. Blocklists are copied.`, href: "findings.html#templates", more: "The most common blocklists" },
-      spike ? { num: fmtInt(spike.sites), text: `look-alike sites, ${fmtPct(spike.top_tld_share, 1)} of them .${spike.top_tld}, ranked ${fmtInt(spike.rank_min)}–${fmtInt(spike.rank_max)}, share one ${spike.n_user_agents}-string blocklist. They cause the spike near rank ${Math.round(spike.peak_bin_start / 10000) * 10}K in Figures 1 and 2.`, href: "findings.html#spike", more: "Inside the spike" } : null,
-      { num: fmtInt(anth), text: "sites name only Anthropic's older strings (anthropic-ai, Claude-Web) and not ClaudeBot, which Table 7 lists as Anthropic's primary crawler.", href: "findings.html#vendors", more: "How sites name each company's bots" },
+      { num: fmtInt(anth), text: "sites block only Anthropic's older strings (anthropic-ai, Claude-Web) and not ClaudeBot, which Table 7 lists as Anthropic's primary crawler.", href: "findings.html#vendors", more: "How sites name each company's bots" },
       apple ? { num: `${fmtInt(apple.short_permitted_with_longer)} of ${fmtInt(apple.short_permitted)}`, text: "sites counted as permitting Applebot also name Applebot-Extended, which contains the string “Applebot”. Substring matching cannot tell the two apart.", href: "methods.html#substring", more: "Why some counts are inflated" } : null,
       { num: fmtPct(tld[0].block_rate), text: `of .${tld[0].tld} sites block an AI bot, the highest of the large top-level domains (.${tld[1].tld} ${fmtPct(tld[1].block_rate)}, .${tld[2].tld} ${fmtPct(tld[2].block_rate)}; .com ${fmtPct(com.block_rate)}).`, href: "findings.html#tld", more: "Blocking by top-level domain" },
     ].filter(Boolean);
+    // four cards sit two by two; three, five or six fill rows of three
+    $("#findings-cards").className = `grid ${cards.length === 4 ? "cols-2" : "cols-3"}`;
     $("#findings-cards").replaceChildren(...cards.map((c) => el("article", { class: "card finding" },
       el("div", { class: "f-num num", text: c.num }), el("div", { class: "f-text", text: c.text }),
       el("a", { class: "more", href: c.href, text: `${c.more} →` }))));

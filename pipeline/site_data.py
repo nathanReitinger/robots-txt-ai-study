@@ -136,8 +136,6 @@ def export_wave(wave: dict, ua_index: dict):
     f1 = pd.read_csv(der / "figure1_bins1000_full_range.csv")
     write_json({
         "width": 1000, "published_last_edge": fmeta["figure1_published_last_edge"],
-        "spike_peak": (findings["spike"]["template"]["peak_bin_start"]
-                       if (findings.get("spike") or {}).get("found") else None),
         "columns": ["bin_start", "sites", "sites_block", "sites_permit", "sites_mention"],
         "rows": f1[["bin_start", "sites", "sites_block", "sites_permit", "sites_mention"]]
         .astype(int).values.tolist(),
@@ -270,8 +268,6 @@ def downloads(waves):
         "validation_against_paper.json": "Every number printed in the article compared with the value recomputed here.",
         "findings.json": "Additional analyses shown on the Findings page.",
         "findings_tld.csv": "Blocking rates by top-level domain.",
-        "findings_top_blocklist_templates.csv": "The 20 most common identical blocklists naming three or more strings, with example sites.",
-        "findings_top_permitlist_templates.csv": "The 12 most common identical permit lists naming three or more strings, with example sites.",
     }
     for w in waves:
         if not wave_available(w["id"]):

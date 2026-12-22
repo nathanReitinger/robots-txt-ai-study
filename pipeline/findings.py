@@ -1,7 +1,7 @@
 """Additional analyses that go beyond the paper (one wave at a time).
 
-Writes data/<wave>/derived/findings.json plus a few CSVs. Every number shown on
-the site's "Findings" page comes from here.
+Writes data/<wave>/derived/findings.json and findings_tld.csv. Every number shown
+on the site's "Findings" page comes from here.
 
 Usage: python pipeline/findings.py 2024
 """
@@ -19,7 +19,6 @@ from common import (DATA, TRANCHES, load_site_ua, load_sites, load_user_agents,
 
 TOP_N_MATRIX = 15
 TOP_TLDS = 30
-TOP_TEMPLATES = 15
 
 
 def r3(x):
@@ -81,111 +80,6 @@ def main():
             "popularity_ratio": r3(top10k.loc[ua] / tail.loc[ua]) if tail.loc[ua] > 0 else None,
         })
     F["user_agents"] = ua_rows
-
-    # ------------------------------------------------ size of blocklists per site
-    blk = ret[ret["n_blocked"] > 0]
-    vc = blk["n_blocked"].value_counts().sort_index()
-    F["blocklist_size"] = {
-        "sites": int(len(blk)), "median": float(blk["n_blocked"].median()),
-        "mean": r3(blk["n_blocked"].mean()),
-        "exactly_one": int((blk["n_blocked"] == 1).sum()),
-        "ten_or_more": int((blk["n_blocked"] >= 10).sum()),
-        "distribution": [[int(k), int(v)] for k, v in vc.items()],
-    }
-    prm = ret[ret["n_permitted"] > 0]
-    F["permitlist_size"] = {"sites": int(len(prm)), "median": float(prm["n_permitted"].median()),
-                            "distribution": [[int(k), int(v)] for k, v in
-                                             prm["n_permitted"].value_counts().sort_index().items()]}
-
-    # ------------------------------------------------- copy-paste "templates"
-    # An exact list (same set of user agents) shared by many sites is a template:
-    # copied from a blog post, a CMS default, a hosting platform or a corporate network.
-    def template_rows(frame, col, top_n):
-        rows = []
-        for s, n in frame[col].value_counts().head(top_n).items():
-            g = frame[frame[col] == s]
-            tld = g["domain"].str.rsplit(".", n=1).str[-1].value_counts()
-            rows.append({"user_agents": s.split("|"), "sites": int(n),
-                         "n_user_agents": len(s.split("|")),
-                         "rank_min": int(g["rank"].min()), "rank_median": int(g["rank"].median()),
-                         "rank_max": int(g["rank"].max()),
-                         "top_tld": tld.index[0], "top_tld_share": r3(tld.iloc[0] / len(g)),
-                         "examples": g.sort_values("rank")["domain"].head(6).tolist()})
-        return rows
-
-    sig = blk["blocked"].value_counts()
-    multi = blk[blk["n_blocked"] >= 3]
-    sig_multi = multi["blocked"].value_counts()
-    templates = template_rows(blk, "blocked", TOP_TEMPLATES)
-    templates_multi = template_rows(multi, "blocked", 20)
-    prm_multi = prm[prm["n_permitted"] >= 3]
-    permit_templates = template_rows(prm_multi, "permitted", 12)
-    F["templates"] = {
-        "distinct_blocked_sets": int(len(sig)),
-        "top": templates,
-        "top_multi": templates_multi,
-        "permit_top_multi": permit_templates,
-        "permit_multi_sites": int(len(prm_multi)),
-        "permit_multi_share_in_sets_used_by_10plus": r3(prm_multi["permitted"].map(prm_multi["permitted"].value_counts()).ge(10).mean()),
-        "multi_sites": int(len(multi)),
-        "multi_distinct_sets": int(len(sig_multi)),
-        "multi_share_in_sets_used_by_10plus": r3(multi["blocked"].map(sig_multi).ge(10).mean()),
-        "multi_share_in_sets_used_by_100plus": r3(multi["blocked"].map(sig_multi).ge(100).mean()),
-        "single_ua_top": [[s, int(n)] for s, n in sig[sig.index.str.count(r"\|") == 0].head(10).items()],
-    }
-
-    # --------------------------------------------- the rank-190k spike, explained
-    # Find the 1,000-rank bin past rank 100k with the highest blocking rate, then
-    # the blocklist that dominates it, then every site in the list using it.
-    tmp = ret[["rank", "n_blocked", "blocked"]].copy()
-    tmp["k"] = (tmp["rank"] - 1) // 1000
-    rate_k = tmp[tmp["rank"] > 100_000].groupby("k")["n_blocked"].apply(lambda x: (x > 0).mean())
-    k_star = int(rate_k.idxmax())
-    in_bin = tmp[(tmp["k"] == k_star) & (tmp["n_blocked"] > 0)]["blocked"].value_counts()
-    # A spike is reported only when the dominant list is a tight cluster (most of its
-    # sites within 25,000 ranks of their median) and the peak bin clearly stands out
-    # (blocking rate at least 1.5x the median bin past rank 100,000). Otherwise the
-    # "highest bin" is just noise and no spike is claimed for the wave.
-    spike_sig = None
-    spike_test = {"peak_bin_start": k_star * 1000, "peak_bin_rate": r3(rate_k.max()),
-                  "median_bin_rate_past_100k": r3(rate_k.median()),
-                  "lift": r3(rate_k.max() / rate_k.median()) if rate_k.median() > 0 else None,
-                  "rule": "dominant list in the peak bin: >= 80% of its sites within 25,000 ranks "
-                          "of their median, and peak-bin rate >= 1.5x the median bin past rank 100,000"}
-    if len(in_bin) and in_bin.iloc[0] >= 10:
-        s = in_bin.index[0]
-        g = blk[blk["blocked"] == s]
-        concentrated = float((g["rank"] - g["rank"].median()).abs().le(25_000).mean())
-        spike_test.update({"dominant_list_sites": int(len(g)),
-                           "dominant_list_share_within_25k_of_median": r3(concentrated)})
-        lift_ok = spike_test["lift"] is not None and spike_test["lift"] >= 1.5
-        if not (concentrated >= 0.8 and lift_ok):
-            g = None
-    else:
-        g = None
-    if g is not None:
-        tld = g["domain"].str.rsplit(".", n=1).str[-1].value_counts()
-        spike_sig = {"user_agents": s.split("|"), "sites": int(len(g)),
-                     "n_user_agents": len(s.split("|")), "rank_min": int(g["rank"].min()),
-                     "rank_median": int(g["rank"].median()), "rank_max": int(g["rank"].max()),
-                     "top_tld": tld.index[0], "top_tld_share": r3(tld.iloc[0] / len(g)),
-                     "peak_bin_start": k_star * 1000, "peak_bin_rate": r3(rate_k.max()),
-                     "peak_bin_sites_with_template": int(in_bin.iloc[0]),
-                     "examples": g.sort_values("rank")["domain"].head(8).tolist()}
-    if spike_sig:
-        lo = max(0, (spike_sig["rank_min"] // 10_000 - 2) * 10_000)
-        hi = (spike_sig["rank_max"] // 10_000 + 3) * 10_000
-        win = ret[(ret["rank"] > lo) & (ret["rank"] <= hi)].copy()
-        win["k"] = (win["rank"] - 1) // 1000
-        win["is_t"] = win["blocked"] == s
-        g = win.groupby("k").agg(sites=("rank", "size"),
-                                 block=("n_blocked", lambda x: int((x > 0).sum())),
-                                 template=("is_t", "sum"))
-        F["spike"] = {"found": True, "template": spike_sig, "window": [lo, hi], "test": spike_test,
-                      "bins": [[int(k * 1000), int(r.sites), int(r.block), int(r.template)]
-                               for k, r in g.iterrows()]}
-    else:
-        F["spike"] = {"found": False, "test": spike_test}
 
     # ------------------------------------------- co-blocking (conditional) matrix
     top_blocked = p.sort_values("blocked", ascending=False).head(TOP_N_MATRIX).index.tolist()
@@ -295,10 +189,6 @@ def main():
 
     write_json(F, out / "findings.json", compact=False)
     write_csv(pd.DataFrame(tl), out / "findings_tld.csv")
-    flat = lambda rows: pd.DataFrame([{**t, "user_agents": "|".join(t["user_agents"]),
-                                       "examples": "|".join(t["examples"])} for t in rows])
-    write_csv(flat(templates_multi), out / "findings_top_blocklist_templates.csv")
-    write_csv(flat(permit_templates), out / "findings_top_permitlist_templates.csv")
     print(json.dumps({k: (v if k in ("headline", "training_vs_search", "serving") else "...")
                       for k, v in F.items()}, indent=1))
 

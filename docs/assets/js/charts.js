@@ -83,12 +83,13 @@ export function fig1Values(fig1, { range = "full", smooth = 1 } = {}) {
 }
 export const fig1YMax = (vals) => niceCeil(Math.max(...vals.flatMap((v) => [...v.block, ...v.permit]).filter((x) => x !== null)), 2);
 
-// spike: { start, label } marks the copied-blocklist spike; onBin(start) opens a bin.
-export function fig1Options(v, { yMax = null, onBin = null, spike = null, labels = true } = {}) {
+// onBin(start) opens a bin.
+export function fig1Options(v, { yMax = null, onBin = null, labels = true } = {}) {
   const lastX = v.rows.length ? v.rows[v.rows.length - 1][0] + v.W : 1e6;
   const lw = v.smooth > 1 ? 1.3 : 0.85;
   const cBlock = css("--blocked"), cPermit = css("--permitted");
   const overlay = (chart, fade) => {
+    if (!labels) return;
     // the bins in view: all of them, unless the chart is zoomed
     const xa = chart.xAxis[0];
     let lo = 0, hi = v.x.length;
@@ -97,33 +98,10 @@ export function fig1Options(v, { yMax = null, onBin = null, spike = null, labels
     const tailN = Math.min(40, Math.max(1, Math.ceil((hi - lo) / 10)));
     const y = (arr) => chart.yAxis[0].toPixels(meanTail(arr.slice(lo, hi), tailN), true) + chart.plotTop;
     const shown = (key) => chart.series.some((s) => s.options.custom?.key === key && s.visible);
-    if (labels) {
-      endLabels(chart, [
-        shown("block") ? { text: "Block ≥1", y: y(v.block), color: cBlock, width: 1.6 } : null,
-        shown("permit") ? { text: "Permit ≥1", y: y(v.permit), color: cPermit, width: 1.6 } : null,
-      ].filter(Boolean), { fade });
-    }
-    if (chart._spk) { chart._spk.destroy(); chart._spk = null; }
-    if (spike) {
-      const i = v.rows.findIndex((r) => r[0] === spike.start);
-      // only while the spike's bin is in view and its line is shown
-      if (i < 0 || v.block[i] === null || i < lo || i >= hi || !shown("block")) return;
-      const px = chart.xAxis[0].toPixels(v.x[i]), py = chart.yAxis[0].toPixels(v.block[i]);
-      const r = chart.renderer, g = r.g("spike").attr({ zIndex: 9 }).add();
-      chart._spk = g;
-      // the short wording on narrow charts; measure the label so it never leaves the plot
-      const text = chart.plotWidth < 460 && spike.short ? spike.short : spike.label;
-      const t = r.label(text, 0, 0, "rect").attr({ padding: 5, r: 4, fill: css("--surface"), stroke: css("--border-strong"), "stroke-width": 1 })
-        .css({ color: css("--ink"), fontSize: "11.5px", cursor: onBin ? "pointer" : "default" }).add(g);
-      const w = t.width || t.getBBox().width;
-      const lx = Math.max(chart.plotLeft, Math.min(px + 26, chart.plotLeft + chart.plotWidth - w)), ly = Math.max(chart.plotTop + 14, py - 26);
-      t.attr({ x: lx, y: ly - 8 });
-      r.path(["M", px + 3, py - 3, "L", lx - 4, ly + 4]).attr({ stroke: css("--ink-2"), "stroke-width": 0.75 }).add(g);
-      r.circle(px, py, 3.5).attr({ fill: "none", stroke: css("--ink"), "stroke-width": 1 }).add(g);
-      // stop the click here, or the chart's own click handler opens the bin under the label too
-      if (onBin) t.on("click", (e) => { e.stopPropagation(); onBin(spike.start); });
-      if (fade) { g.attr({ opacity: 0 }); g.animate({ opacity: 1 }, { duration: 450 }); }
-    }
+    endLabels(chart, [
+      shown("block") ? { text: "Block ≥1", y: y(v.block), color: cBlock, width: 1.6 } : null,
+      shown("permit") ? { text: "Permit ≥1", y: y(v.permit), color: cPermit, width: 1.6 } : null,
+    ].filter(Boolean), { fade });
   };
   return {
     chart: {

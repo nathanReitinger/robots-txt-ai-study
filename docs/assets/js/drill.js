@@ -1,10 +1,10 @@
 // Drill-down: a drawer that slides over the page with the sites behind a point
 // on a chart (a bin of ranks) or a single site, and what each site's robots.txt
-// says about the 56 AI user-agent strings. Opened from Figures 1 and 2, the dot map, the
-// top-100 wall and the galaxy.
+// says about the 56 AI user-agent strings. Opened from Figures 1 and 2, the dot map and
+// the top-100 wall.
 import {
   el, css, esc, fmtInt, fmtPct, loadUA, fetchJSON, loadStatus, loadExplorer, rowsInRange, rankChunk,
-  blocksOf, statusText, stanceBadge, lookupEntry, robotsUrl, waybackUrl, trancheOf, chip, downloadText, toCSV,
+  blocksOf, statusText, stanceBadge, lookupEntry, robotsUrl, waybackUrl, waybackDate, WAYBACK_NOTE, trancheOf, chip, downloadText, toCSV,
   rgbOf, motionOK, SCAN,
 } from "./core.js";
 
@@ -13,7 +13,7 @@ const N_RANKS = 1_000_000;
 
 /* ------------------------------------------------------------ shared context */
 // The user agents, ordered for barcodes from the most-blocked bot (left) to the
-// least, and every exact blocklist with the sites that use it.
+// least.
 const ctxCache = new Map();
 export function drillContext(wave = SCAN.year) {
   if (!ctxCache.has(wave)) {
@@ -28,25 +28,6 @@ export function drillContext(wave = SCAN.year) {
     })());
   }
   return ctxCache.get(wave);
-}
-export const setKey = (idx) => [...idx].sort((a, b) => a - b).join(",");
-const groupCache = new Map();
-// Map: exact blocked set -> rows of the sites whose robots.txt blocks exactly it.
-export async function blockGroups(wave = SCAN.year) {
-  if (!groupCache.has(wave)) {
-    groupCache.set(wave, loadExplorer(wave).then(({ rows }) => {
-      const m = new Map();
-      for (const r of rows) {
-        if (!r[2].length) continue;
-        const k = setKey(r[2]);
-        let g = m.get(k);
-        if (!g) m.set(k, (g = []));
-        g.push(r);
-      }
-      return m;
-    }));
-  }
-  return groupCache.get(wave);
 }
 
 /* ------------------------------------------------------------ marks */
@@ -217,32 +198,6 @@ function siteList(wave, rows, c, { first = 80 } = {}) {
   step();
   return el("div", {}, list, more);
 }
-// Exact sets of strings that two or more of the given rows block (or permit).
-// Sets of three or more strings come first, the ones the Findings page reads as
-// copied lists; one- and two-string sets can match by coincidence. Rules for the
-// other kind (permits, when grouping blocks) may differ within a set.
-function groupCards(wave, rows, c, { which = 2, max = 5 } = {}) {
-  const m = new Map();
-  for (const r of rows) {
-    if (!r[which].length) continue;
-    const k = setKey(r[which]);
-    let g = m.get(k);
-    if (!g) m.set(k, (g = { idx: r[which], rows: [] }));
-    g.rows.push(r);
-  }
-  const gs = [...m.values()].filter((g) => g.rows.length > 1)
-    .sort((a, b) => (b.idx.length >= 3) - (a.idx.length >= 3) || b.rows.length - a.rows.length || b.idx.length - a.idx.length).slice(0, max);
-  const verb = which === 2 ? "block" : "permit";
-  return gs.map((g) => {
-    const names = g.idx.map((i) => c.ua.order[i]).sort((a, b) => c.colOf[c.ua.order.indexOf(a)] - c.colOf[c.ua.order.indexOf(b)]);
-    return el("div", { class: "dr-group" },
-      el("div", { class: "g-head" }, el("span", {}, el("b", { text: fmtInt(g.rows.length) }), ` sites ${verb} exactly the same ${g.idx.length} string${g.idx.length === 1 ? "" : "s"}`)),
-      barcode(which === 2 ? g.idx : [], which === 3 ? g.idx : [], c, { cell: 5, h: 16 }),
-      el("div", { class: "g-bots", text: names.length > 14 ? `${names.slice(0, 14).join(", ")} +${names.length - 14} more` : names.join(", ") }),
-      el("div", { class: "g-ex" }, "e.g. ", ...g.rows.slice(0, 5).flatMap((r, i) => [i ? ", " : "", siteBtn(wave, r)])));
-  });
-}
-
 // Every rank of a bin as a grid of cells, shaded like the dot map. Hover for the
 // domain; click to open the site.
 function binStrip(wave, st, lo, hi) {
@@ -345,13 +300,6 @@ async function renderBin({ wave, lo, hi, ua, status }) {
       : stat(fmtInt(permitOnly), `permit only · ${fmtPct(files ? permitOnly / files : 0)}`, "permitted"),
     stat(fmtInt(none), `name no AI bot · ${fmtPct(files ? none / files : 0)}`, "silent"))));
   out.push(sec(["Every site in the bin", el("span", { class: "small", text: "rank order, left to right" })], ...binStrip(wave, st, lo, hi)));
-  const gWhich = ua ? which : 2;
-  const groups = groupCards(wave, ua ? rows : named, c, { which: gWhich });
-  if (groups.length) {
-    out.push(sec(gWhich === 2
-      ? ["Shared blocklists", el("span", { class: "small", text: "sites here that block exactly the same strings (what they permit may differ)" })]
-      : ["Shared permit lists", el("span", { class: "small", text: "sites here that permit exactly the same strings (what they block may differ)" })], ...groups));
-  }
   const listTitle = ua ? `Sites that ${verb} ${ua}` : "Sites that name an AI bot";
   out.push(sec([listTitle, el("span", { class: "small", text: `${fmtInt(rows.length)} · barcode: one cell per string, most-blocked on the left` })],
     rows.length ? siteList(wave, rows, c) : el("p", { class: "muted", text: "None in this bin." })));
@@ -387,7 +335,7 @@ export function openSite({ wave = SCAN.year, rank }) {
   }, pushIfOpen());
 }
 async function renderSite(wave, rank, v) {
-  const [c, st, ex, chunk, groups] = await Promise.all([drillContext(wave), loadStatus(wave), loadExplorer(wave), rankChunk(wave, rank), blockGroups(wave)]);
+  const [c, st, ex, chunk] = await Promise.all([drillContext(wave), loadStatus(wave), loadExplorer(wave), rankChunk(wave, rank)]);
   const domain = chunk.d[rank - chunk.start];
   const s = st[rank - 1];
   const row = ex.byRank.get(rank);
@@ -409,44 +357,9 @@ async function renderSite(wave, rank, v) {
   if (b.length) out.push(sec(`Blocks ${b.length}`, el("div", { class: "chips" }, b.map((i) => c.ua.order[i]).sort((x, y) => c.colOf[c.ua.order.indexOf(x)] - c.colOf[c.ua.order.indexOf(y)]).map((n) => chip(n, "blocked")))));
   if (p.length) out.push(sec(`Permits ${p.length}`, el("div", { class: "chips" }, p.map((i) => c.ua.order[i]).map((n) => chip(n, "permitted")))));
   out.push(sec("Read the file", el("div", { class: "dr-links" },
-    url ? el("a", { class: "btn small", href: waybackUrl(url, ts), target: "_blank", rel: "noopener nofollow", text: "Archived copy from the scan ↗" }) : null,
+    url ? el("a", { class: "btn small", href: waybackUrl(url, ts), target: "_blank", rel: "noopener nofollow", title: WAYBACK_NOTE, text: `Wayback Machine copy closest to ${waybackDate(ts)} ↗` }) : null,
     url ? el("a", { class: "btn small", href: url, target: "_blank", rel: "noopener nofollow", text: "Live robots.txt ↗" }) : null,
-    el("a", { class: "btn small", href: `explore.html?q=${encodeURIComponent(domain)}#lookup`, text: "Open in Explore",
-      // already on that page: only the fragment differs, so nothing would reload; close the drawer instead
-      onclick: (e) => { const u = new URL(e.currentTarget.href); if (u.pathname === location.pathname && u.search === location.search) closeDrawer(); } })),
+    el("a", { class: "btn small", href: `explore.html?q=${encodeURIComponent(domain)}#lookup`, text: "Open in Explore" })),
   url ? el("p", { class: "small muted", style: { margin: "8px 0 0" } }, "Recorded file: ", el("span", { class: "mono", text: url })) : null));
-  if (b.length) {
-    const same = groups.get(setKey(b)) || [];
-    const others = same.filter((r) => r[0] !== rank);
-    const rail = rankRail(same, rank);
-    out.push(sec(["Same exact blocklist", el("span", { class: "small", text: `${fmtInt(same.length)} site${same.length === 1 ? "" : "s"} in all` })],
-      el("p", { class: "small", style: { margin: "0 0 8px" } }, others.length
-        ? `${fmtInt(others.length)} other site${others.length === 1 ? " blocks" : "s block"} exactly ${b.length === 1 ? "this string" : `these ${b.length} strings`} and no others. Where they sit in the ranking:`
-        : "No other site on the list blocks exactly this set of strings."),
-      others.length ? rail : null,
-      others.length ? el("div", { style: { marginTop: "24px" } }, siteList(wave, others, c, { first: 12 })) : null));
-  }
   return out;
-}
-// Ticks along ranks 1 to 1,000,000 for a set of sites; the chosen one taller.
-function rankRail(rows, rank) {
-  const wrap = el("div", { class: "rank-rail" });
-  const cv = el("canvas", { role: "img", "aria-label": `Ranks of the ${rows.length} sites with this exact blocklist, on a scale from 1 to 1,000,000.` });
-  wrap.append(cv, el("span", { class: "rr-l", text: "rank 1" }), el("span", { class: "rr-r", text: "1M" }));
-  requestAnimationFrame(() => {
-    const w = wrap.clientWidth || 500, h = 30, dpr = window.devicePixelRatio || 1;
-    cv.width = w * dpr; cv.height = h * dpr;
-    const g = cv.getContext("2d");
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const [r, gg, b] = inkRGB();
-    g.fillStyle = `rgba(${r},${gg},${b},0.16)`;
-    g.fillRect(0, h - 1, w, 1);
-    g.fillStyle = `rgba(${r},${gg},${b},${rows.length > 400 ? 0.25 : 0.5})`;
-    for (const x of rows) if (x[0] !== rank) g.fillRect(Math.min(w - 1, ((x[0] - 1) / (N_RANKS - 1)) * w), h - 16, 1, 15);
-    const cx = ((rank - 1) / (N_RANKS - 1)) * w;
-    g.fillStyle = css("--accent-a") || "#0d9488";
-    g.fillRect(Math.min(w - 2, cx - 0.5), 2, 2, h - 3);
-    g.beginPath(); g.arc(Math.min(w - 3, Math.max(3, cx + 0.5)), 4, 3, 0, Math.PI * 2); g.fill();
-  });
-  return wrap;
 }

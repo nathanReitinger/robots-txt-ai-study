@@ -2,7 +2,7 @@
 // that draw themselves in when scrolled into view, direct labels, and
 // drill-down (click a point to open the sites behind it).
 import {
-  el, fetchJSON, loadUA, chartCard, registerRender, renderChart, segmented, fmtInt, fmtPct, dashLine, SCAN,
+  el, fetchJSON, loadUA, chartCard, registerRender, renderChart, segmented, fmtInt, dashLine, SCAN,
 } from "./core.js";
 import { fig1Values, fig1Options, fig1Table, fig2Values, fig2Options, fig2Table, PAPER_HIGHLIGHT, Slots } from "./charts.js";
 import { openBin } from "./drill.js";
@@ -29,21 +29,14 @@ export function figure1Card({ wave = SCAN.year, id = "figure-1", height = 420 } 
   ], smooth, (s) => { smooth = s; draw(); }, { label: "Bins" });
 
   async function draw() {
-    const [fig, fd] = await Promise.all([fetchJSON(`data/${wave}/figure1.json`), fetchJSON(`data/${wave}/findings.json`).catch(() => null)]);
+    const fig = await fetchJSON(`data/${wave}/figure1.json`);
     const v = fig1Values(fig, { smooth });
-    const t = fd && fd.spike && fd.spike.found ? fd.spike.template : null;
-    const spike = fig.spike_peak != null && t
-      ? { start: fig.spike_peak, label: `The spike: one ${t.n_user_agents}-string blocklist shared<br>by ${fmtInt(t.sites)} look-alike sites (${fmtPct(t.top_tld_share, 1)} .${t.top_tld}) ›`,
-          short: `The spike: ${fmtInt(t.sites)} sites,<br>one ${t.n_user_agents}-string list ›` }
-      : null;
     const [pane] = f1.setPanes([{ key: wave }]);
     registerRender(id, () => renderChart(pane, fig1Options(v, {
-      spike, labels: wide(pane), onBin: (start) => openBin({ wave, start, width: v.W }),
+      labels: wide(pane), onBin: (start) => openBin({ wave, start, width: v.W }),
     })));
     f1.setData({ ...fig1Table([[wave, v]]), filename: `figure1_${wave}.csv` });
-    f1.capEl.replaceChildren(
-      "Bins are right-closed, (0, 1000], (1000, 2000], …, as in the original pandas code. ",
-      ...(t ? [el("a", { href: "findings.html#spike", text: `More on the spike near rank ${Math.round(fig.spike_peak / 10000) * 10}K` }), "."] : []));
+    f1.capEl.textContent = "Bins are right-closed, (0, 1000], (1000, 2000], …, as in the original pandas code.";
   }
   return { card: f1.card, draw };
 }

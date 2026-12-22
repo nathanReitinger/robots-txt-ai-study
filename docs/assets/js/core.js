@@ -158,6 +158,12 @@ export async function lookupEntry(wave, domain) {
 const URL_TPL = { 1: (d) => `https://www.${d}/robots.txt`, 2: (d) => `https://${d}/robots.txt`, 3: (d) => `http://www.${d}/robots.txt`, 4: (d) => `http://${d}/robots.txt` };
 export const robotsUrl = (domain, u) => (typeof u === "number" ? URL_TPL[u](domain) : u || null);
 export const waybackUrl = (url, ts = "20241201") => `https://web.archive.org/web/${ts}/${url}`;
+// "20241201" → "1 Dec 2024": the date a Wayback link asks for. The archive opens whichever capture is nearest it.
+export const waybackDate = (ts = "20241201") => {
+  const m = /^(\d{4})(\d{2})(\d{2})/.exec(ts);
+  return m ? `${+m[3]} ${"Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ")[+m[2] - 1]} ${m[1]}` : ts;
+};
+export const WAYBACK_NOTE = "Opens the Internet Archive's capture nearest this date, which may differ from the file the scan read.";
 export const TRANCHES = ["[1,100)", "[100,1K)", "[1K,10K)", "[10K,100K)", "[100K,1M)"];
 export const trancheOf = (r) => (r < 100 ? TRANCHES[0] : r < 1000 ? TRANCHES[1] : r < 10000 ? TRANCHES[2] : r < 100000 ? TRANCHES[3] : TRANCHES[4]);
 

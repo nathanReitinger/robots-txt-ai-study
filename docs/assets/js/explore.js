@@ -2,8 +2,9 @@ import {
   initPage, loadSite, loadUA, fetchJSON, fetchGz, el, $, getWave, setWave, waveOptions, availableWaves,
   segmented, chartCard, registerRender, renderChart, css, fmtInt, fmtPct, showError, chip, debounce,
   downloadText, toCSV, domainCandidates, esc, swatch, attachSuggest, shardOf, TRANCHES, trancheOf,
+  waybackUrl, waybackDate, WAYBACK_NOTE,
 } from "./core.js";
-import { barcode, drillContext, openSite } from "./drill.js";
+import { barcode, drillContext } from "./drill.js";
 
 initPage();
 
@@ -76,7 +77,7 @@ async function main() {
       el("dt", { text: "robots.txt" }),
       el("dd", {}, retrieved
         ? [el("a", { href: url, rel: "noopener nofollow", target: "_blank", text: url }), " (live) · ",
-          el("a", { href: `https://web.archive.org/web/${wv.wayback_timestamp || "2024"}/${url}`, rel: "noopener nofollow", target: "_blank", text: "archived copy from around the scan" })]
+          el("a", { href: waybackUrl(url, wv.wayback_timestamp), rel: "noopener nofollow", target: "_blank", title: WAYBACK_NOTE, text: `Wayback Machine copy closest to ${waybackDate(wv.wayback_timestamp)}` })]
         : "None retrieved: the site returned no robots.txt file when it was visited."),
     ];
     if (retrieved && (b.length || p.length)) {
@@ -97,8 +98,6 @@ async function main() {
     return el("div", { class: "result-card" },
       el("div", { class: "r-head" }, el("span", { class: "r-domain", text: found.domain }), badge),
       el("dl", {}, rows),
-      b.length ? el("button", { class: "btn small", type: "button", style: { marginTop: "12px" }, text: "Which other sites use exactly this blocklist?",
-        onclick: () => openSite({ wave: w, rank }) }) : null,
       notes.length ? el("ul", { class: "footnotes", style: { marginTop: "12px" } }, notes.map((n) => el("li", { text: n }))) : null);
   }
 
